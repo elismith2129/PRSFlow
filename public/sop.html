@@ -680,6 +680,14 @@ const PETTY_STEPS=[
 // to whoever built it, it doesn't belong here.
 const VERSIONS=[
   {
+    ver:'v1.58.6', date:'Nov 23, 2026',
+    headline:'A rental quantity can be a half.',
+    desc:'Entering 0.5 on a rental line kept the charge but lost the quantity on save.',
+    changes:['Rental Qty accepts fractions (0.5, 1.5) and keeps them after Save.'],
+    affects:'Billing, runners.',
+    dev:['rental_rows.qty integer → numeric (migration 20261123120000); parseInt → parseFloat in the WO save payload.'],
+  },
+  {
     ver:'v1.58.0', date:'Nov 19, 2026',
     headline:'Room lock: the office can lock a room\'s computer when session time is up. Testing in Paramount Studio A.',
     desc:'For sessions that run past their booked time without paying. Owners and managers only.',

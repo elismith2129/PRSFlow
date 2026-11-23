@@ -4032,7 +4032,10 @@ export function WorkOrderPopup({
 
     // Rental + payment rows that have content — upserts.
     const rentPayloads = rentRows.filter(r => r.item || r.charge).map(r => ({
-      id: r.id, qty: parseInt(r.qty) || null, item: oneLine(r.item) || null, supplier: oneLine(r.supplier) || null, dates_used: oneLine(r.dates_used) || null, rate: r.rate || null, charge: parseFloat(r.charge) || null,
+      // HALF A DAY IS A QUANTITY (Lori, 2026-11-23): parseInt turned 0.5 into 0 →
+      // null, so the row saved its 435 charge and lost the qty that made it.
+      // rental_rows.qty is numeric as of migration 20261123120000.
+      id: r.id, qty: parseFloat(String(r.qty).replace(/[^0-9.]/g, '')) || null, item: oneLine(r.item) || null, supplier: oneLine(r.supplier) || null, dates_used: oneLine(r.dates_used) || null, rate: r.rate || null, charge: parseFloat(r.charge) || null,
     }))
     const payPayloads = payRows.filter(p => p.payment_type || p.amount).map(p => ({
       id: p.id, payment_type: p.payment_type || null, amount: stripCurrency(p.amount), memo: oneLine(p.memo) || null, last_four: p.last_four || null,

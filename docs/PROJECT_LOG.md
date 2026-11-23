@@ -381,6 +381,12 @@ See the "Security hardening" Decisions Log subsection for what shipped. Original
 
 ## 4. Session Notes
 
+### November 23, 2026 — Half a rental (v1.58.6)
+
+Lori's note via Eli: a 0.5 quantity on a rental line saved its charge and lost the
+quantity. `parseInt` plus an integer column. Numeric column, `parseFloat`. The row she
+entered (WO pending Feng's review) needs its Qty re-typed once after the deploy.
+
 ### November 19, 2026 — Room lock: a switch in the office for each room's Mac (v1.58.0, NOT YET TESTED ON A MAC)
 
 **Why.** Eli: "an issue we have with some of our COD clients is they book six hours and then

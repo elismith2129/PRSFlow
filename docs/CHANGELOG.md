@@ -20,6 +20,14 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 ---
 
+## v1.58.6 — A rental quantity can be a fraction — Nov 23, 2026
+
+**Why.** Lori: "I entered this line item as .5 so the charge comes to the 435 pictured but after saving it gets rid of the quantity value but keeps the other outputs." `WorkOrderPopup` saved rental qty with `parseInt` — `0.5` → `0` → `null` — while the charge (already derived on screen from 0.5 × rate) saved fine. The row looked right until reopened.
+
+- `components/calendar/WorkOrderPopup.tsx`: qty parsed with `parseFloat` (digits and a dot only), same as `calcRentalCharge` already did for the maths.
+
+**Migrations:** `20261123120000_rental_qty_numeric.sql` — `rental_rows.qty` integer → numeric. **Run before the push**: with the column still integer the atomic save would refuse a `0.5`. **Files:** `components/calendar/WorkOrderPopup.tsx`.
+
 ## v1.58.5 — Room lock: Lock now is one click — Nov 19, 2026
 
 **What.** Eli: "lets make the lock room button one click. no warning popup." The "Lock … ?" confirm on `/rooms` is removed; Lock now locks at once. Page only, no migration. **Watch-out.** A mis-tap now locks a room with no question asked. It is undone with one click on Unlock, and both are in the log.
