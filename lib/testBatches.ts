@@ -55,6 +55,61 @@ export type TestBatch = {
 
 export const TEST_BATCHES: TestBatch[] = [
   {
+    id: 'dec-07-2026-design-tracker',
+    title: "Nadine's design tracker",
+    version: 'v1.59.0',
+    date: 'Dec 7, 2026',
+    intro:
+      "The new Design tab on Nadine's and the designer's link. Everything here saves for real, so use test items and remove them after. Have the link open in a private window (or on a phone) beside the app.",
+    items: [
+      {
+        id: 'v159-setup-link', area: "Nadine's",
+        what: 'Setup saves the deal, and the link waits for the agreement',
+        how: "Nadine's is its own row on the rail, under Calendar. Open it: it opens on the design list. Press Setup (bottom right, under the list). Type the designer's name, check the six numbers, Save setup. Turn on her link, Copy link, open it in a private window: it says the agreement is not ready yet, and shows no items, hours or numbers.",
+      },
+      {
+        id: 'v159-eli-signs', area: "Nadine's",
+        what: 'Eli reads and signs, and the text carries the right numbers',
+        how: 'Setup → The agreement: fill in the client name, address, phone, email and your name, Read and sign. The pop-up shows the whole agreement: check Section 1 says $5,000, 25 hours, $150, $20,000 to $25,000 and 2 months, and Section 4 says $2,500 and $2,500. Sign. The panel now says you signed and she has not agreed yet.',
+      },
+      {
+        id: 'v159-she-agrees', area: "Nadine's",
+        what: 'She must agree before the tracker opens, and both names are kept',
+        how: 'Within 10 seconds the private window shows the agreement with your client details at the top and "SIGNED FOR CLIENT" at the bottom. Press I agree with the form empty: it refuses and says what is missing. Fill in the details, tick the box, type a name, I agree: the tracker opens. Under Agreement (bottom right, under the list) both sides show who signed and when, and Download a copy saves a text file that ends with her details and "AGREED BY DESIGNER".',
+      },
+      {
+        id: 'v159-propose-approve', area: "Nadine's",
+        what: 'An item she adds shows up in its room for Eli within a few seconds, and he can approve it',
+        how: 'In the link: press the Lobby tab, then Add item to Lobby, name "Test lamp", qty 2, price each 100, Save. In the app the Lobby tab gets a count and the item is there without a refresh, its Status box reading Proposed. Change the box to Approved: the number under Lobby and the budget box both go up by $200.00, and within about 10 seconds the link shows it as Approved.',
+      },
+      {
+        id: 'v159-locked-after-approval', area: "Nadine's",
+        what: 'Once approved, she can change only the note',
+        how: 'In the link, open "Test lamp". The fields are greyed and a line says its details are locked. Type a note, Save: the note saves. There is no Withdraw.',
+      },
+      {
+        id: 'v159-paid-wins', area: "Nadine's",
+        what: 'What was paid replaces the estimate in the budget',
+        how: 'In the app change the Status box on "Test lamp" to Ordered. Then open the row, type two web addresses in Links (one per line) and 231.50 in Paid, Save. The row shows the links as 1 and 2 and each opens in a new tab. The number under Lobby and the budget box now count $231.50 for it, not $200.00, and Activity shows "Approved → Ordered" with your name.',
+      },
+      {
+        id: 'v159-hours-cap', area: "Nadine's",
+        what: 'Her hours stop at what is approved',
+        how: 'In the link press Hours (under the list): log 24 hours and then 1 hour for today ("test"), which uses the 25. Then try to log 1 more: it refuses and says to ask Eli to approve the next block. In the app press Hours, then Approve 10 more hours. In the link, the 1 hour now saves and the fee box reads $5,150.00.',
+      },
+      {
+        id: 'v159-link-off', area: "Nadine's",
+        what: 'Turning the link off shuts it at once',
+        how: 'Setup → Turn off. Reload the link: "This link is not active." Turn it on again: the OLD address still says not active, the new one works. Then remove the test item and the test hours lines.',
+      },
+      {
+        id: 'v159-phone', area: "Nadine's", device: 'phone',
+        what: 'The link works on a phone',
+        how: 'Open the link on a phone. The three boxes swipe sideways, the room tabs swipe sideways, the item list scrolls inside its own box, and Add item opens a form you can fill and save without the page jumping sideways.',
+      },
+    ],
+  },
+  {
     id: 'oct-23-2026-follow-up-list',
     title: 'Follow-up list',
     version: 'v1.47.0',

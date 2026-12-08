@@ -5,6 +5,17 @@ says what's still owed. Add when something is parked, strike when it ships
 (move it to the CHANGELOG), and date every line so stale items are obvious.
 Newest at the top of each group.*
 
+## Nadine's design tracker (Dec 7, v1.59.0)
+
+- [ ] **Run the migration** `20261207120000_design_tracker.sql` before the push; expect `tables_ready = 6`, `settings_rows = 1`. Safe to re-run if the first draft was already run. *(Dec 7)*
+- [ ] **Eli: read the agreement text all the way through before signing it** (Setup → Read and sign). Claude wrote it; no lawyer has read it. Worth an hour of one, mostly on contractor classification. *(Dec 7)*
+- [ ] **Send her the link to her own phone or email**, and after she agrees, download the copy under Agreement and email it to her. *(Dec 7)*
+- [ ] **First run on the preview:** `/nadines` → Design → Setup: type her name, check the six numbers against the signed agreement, Turn on her link, open the link in a private window. Then the Dec 7 test batch. Nothing that touches the database was run by Claude. *(Dec 7)*
+- [x] ~~Confirm Eli's role is `owner` or `manager`~~ Eli, Dec 7: "im the owner". Not read from the database by Claude; if Design says "could not load" after the migration, check here first. (`select role from user_profiles where email = 'eli@paramountrecording.com'`). The design tables are owner/manager by RLS; any other role sees "could not load". *(Dec 7)*
+- [x] ~~Which workflow doc is current?~~ Eli, Dec 7: Claude always gives the terminal command and Eli pushes. `CLAUDE.md` → Commands corrected. Still stale: the comment block at the top of `scripts/push.sh`. *(Dec 7)*
+- [ ] **Not built, ask if wanted:** a photo per item · a receiving check (arrived damaged / wrong) and punch list · a printable item schedule (PDF) · her hours as a monthly invoice summary. *(Dec 7)*
+- [ ] **Delete `.dt-test.mts`** from the repo root if it is still there (a scratch test file Claude could not remove; it is in the Dec 7 hand-off line). *(Dec 7)*
+
 ## Room lock (Nov 19, v1.58.0)
 
 - [ ] **Run the migration** `20261119150000_room_locks.sql` before the push; expect `rooms_ready = 11`. *(Nov 19)*

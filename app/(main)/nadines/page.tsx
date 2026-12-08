@@ -22,19 +22,27 @@ import { useUserProfile } from '@/hooks/useUserProfile'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { OpenItemsSection } from '@/components/nadines/OpenItemsSection'
 import { PlatesSection } from '@/components/nadines/PlatesSection'
+import { DesignSection } from '@/components/nadines/DesignSection'
 import { VENUE, HARD_NUMBERS, ROOM_CHARACTER, CONFIGURATIONS } from '@/lib/nadines'
 
-type Tab = 'spec' | 'room' | 'open-items' | 'plates'
+type Tab = 'spec' | 'room' | 'open-items' | 'plates' | 'design'
 
 const TABS: { key: Tab; label: string }[] = [
   { key: 'spec', label: 'Spec' },
   { key: 'room', label: 'The Room' },
   { key: 'open-items', label: 'Open Items' },
   { key: 'plates', label: 'Plates' },
+  // The design tracker (2026-12-07): item list, budget, the designer's hours.
+  // Shared with the outside designer through her own link, not a login.
+  { key: 'design', label: 'Design' },
 ]
 
 export default function NadinesPage() {
-  const [tab, setTab] = useState<Tab>('spec')
+  // The design list IS the page (Eli, 2026-12-07: "that is our working page.
+  // i want it to be very simple" — and he had the row of tabs across the top
+  // removed). The four older sections are still here, one quiet word each at
+  // the bottom of the page; nothing was deleted.
+  const [tab, setTab] = useState<Tab>('design')
   const isMobile = useIsMobile()
   const { profile, loading } = useUserProfile()
 
@@ -101,47 +109,39 @@ export default function NadinesPage() {
         </div>
       </div>
 
-      {/* Tabs. The seam for phase-2 modules — checklists, costs, contractors. */}
-      <div
-        style={{
-          display: 'flex',
-          gap: 2,
-          borderBottom: '1px solid var(--border)',
-          marginBottom: 24,
-          overflowX: isMobile ? 'auto' : undefined,
-        }}
-      >
-        {TABS.map(t => {
-          const active = tab === t.key
-          return (
-            <button
-              key={t.key}
-              onClick={() => setTab(t.key)}
-              style={{
-                padding: '10px 16px',
-                background: 'transparent',
-                border: 'none',
-                borderBottom: active ? '2px solid var(--accent)' : '2px solid transparent',
-                fontFamily: 'Inter',
-                fontSize: 12,
-                fontWeight: active ? 600 : 500,
-                letterSpacing: '0.04em',
-                color: active ? 'var(--text)' : 'var(--text3)',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-                marginBottom: -1,
-              }}
-            >
-              {t.label}
-            </button>
-          )
-        })}
-      </div>
+      {tab !== 'design' && (
+        <div style={{ marginBottom: 18 }}>
+          <button
+            onClick={() => setTab('design')}
+            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'Inter', fontSize: 12.5, fontWeight: 600, color: 'var(--text2)', textDecoration: 'underline', textUnderlineOffset: 3 }}
+          >
+            ← Back to the design list
+          </button>
+          <span style={{ marginLeft: 12, fontFamily: 'Inter', fontSize: 12.5, fontWeight: 700, color: 'var(--text)' }}>
+            {TABS.find(t => t.key === tab)?.label}
+          </span>
+        </div>
+      )}
 
       {tab === 'spec' && <SpecTab />}
       {tab === 'room' && <RoomTab />}
       {tab === 'open-items' && <OpenItemsSection />}
       {tab === 'plates' && <PlatesSection />}
+      {tab === 'design' && <DesignSection />}
+
+      {/* The venue reference sections, out of the way. */}
+      <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'baseline', marginTop: 28, fontFamily: 'Inter', fontSize: 12 }}>
+        <span style={{ color: 'var(--text3)' }}>Venue info</span>
+        {TABS.filter(t => t.key !== 'design').map(t => (
+          <button
+            key={t.key}
+            onClick={() => { setTab(t.key); window.scrollTo({ top: 0 }) }}
+            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'Inter', fontSize: 12, fontWeight: 600, color: tab === t.key ? 'var(--text)' : 'var(--text3)', textDecoration: 'underline', textUnderlineOffset: 3 }}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

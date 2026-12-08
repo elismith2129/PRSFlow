@@ -51,6 +51,10 @@ type RailItem = {
 const TOP: RailItem[] = [
   { href: '/', label: 'Dashboard', ic: '▦' },
   { href: '/calendar', label: 'Calendar', ic: '▤' },
+  // Nadine's is its own row (Eli, 2026-12-07: "just put this on the rail on its
+  // own for me"). It was a child of Operations. Still Eli-only: filterItems()
+  // below drops it for everyone else, and the page body guards itself.
+  { href: '/nadines', label: "Nadine's", ic: '◇' },
   // My Day is RETIRED (2026-09-06, the dashboard∪my-day merge) — the Noir
   // dashboard IS my day now. /my-day redirects home.
 ]
@@ -93,7 +97,6 @@ const GROUPS: RailItem[] = [
       { href: '/runner', label: 'Runner Hub', ic: '·' },
       { href: '/mic-inventory', label: 'Mic Inventory', ic: '·' },
       { href: '/engineers', label: 'Engineers', ic: '·' },
-      { href: '/nadines', label: "Nadine's", ic: '·' },
     ],
   },
   {

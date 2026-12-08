@@ -20,6 +20,46 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 ---
 
+## v1.59.0 — Nadine's design tracker, shared with the designer by link — Dec 7, 2026 (NOT YET RUN AGAINST THE DATABASE)
+
+**Why.** Eli hired a design consultant for the Nadine's fit-out: $5,000 flat for her first 25 hours, $150 an hour after that in blocks he approves first, and a $20,000-$25,000 furnishings budget that he buys from (she specifies, he approves and pays). Eli: "would be great to have an interactive shareable section of the app for her and I to inventory, and keep track of everything."
+
+**What.** The design list is now what `/nadines` opens on. Three boxes (budget against approved spend, hours, fee to date), **big room tabs** (All, Entrance, Lobby, Main room, South mezz, North mezz, Green room, Bathrooms, Misc — `DESIGN_AREAS`), each with what it adds up to, and the item table for that room: Approve / Decline on the row, then a status to track it. Under the list: Add item, Hours (its own small page), and three quiet words (Activity, Agreement, Setup). The designer sees the same screen at `/design/<token>` with fewer controls.
+
+- **It took four mocks; this is the one Eli picked.** v1 had this table and the boxes plus view tabs (Items / Hours / Log / Agreement / Setup) and a row of status filter pills; he sent screenshots of both rows and of the Nadine's page tabs with "ditch these". v2 grouped by stage ("dont like the different bins for each step"). v3 made each room a section with options and selections ("na dont like this. we were closer before. keep the first one"). **Do not bring back view tabs, filter pills, stage bins or room sections without asking him.**
+- **Status is a dropdown on the row** for the office (Eli: "status should be dropdown"); the Approve / Decline buttons of v1 are gone. The designer's side shows the word only. **An item holds up to six links**, one per line in the form, shown on the row ("need place for links for each item"). They are stored newline-separated in the one `design_items.link` column; read them only through `linksOf()`, which also drops anything that is not http(s).
+- **Nadine's is its own row on the rail** (was a child of Operations), still Eli-only through `filterItems()`.
+- **The old `/nadines` tab row is gone.** Spec, The Room, Open Items and Plates are unchanged and reachable from a "Venue info" line at the bottom of the page. Nothing was deleted.
+- An item is six fields (item, room, qty, price each, link, note); the office also sets status and paid. `vendor` / `category` / `eta` / `order_ref` are still columns and a save passes them through untouched.
+
+- **She has a link, not a login.** `/design/<token>` is a public route outside `(main)`. It reads and writes through `/api/design` (service role), which checks the token against `design_settings.share_token` on every call and touches the five `design_*` tables only. Eli turns the link on, replaces it or turns it off in Design → Setup.
+- **What the link may do is decided in the route, not the page:** add an item (lands Proposed), edit it while Proposed (after that only its note), withdraw a Proposed item, log hours up to the approved total, remove an hours line within 24 hours. It cannot approve, change a status, enter what was paid, approve hours or change the deal's numbers.
+- **The hours log refuses the hour that would cross the approved line** (25 included + approved blocks) when it comes through the link. The office side is not capped (Eli can enter anything) but the box turns red past the line.
+- One screen, two doors: `components/nadines/DesignTrackerView.tsx` owns no data; `DesignSection.tsx` (office, Supabase + realtime) and `app/design/[token]/page.tsx` (designer, fetch) feed it. Sums and input checks are in `lib/designTracker.ts`, imported by both sides and by the route.
+
+- **The agreement is signed in the app** (Eli: "just make it a regular text agreement that she agrees to in the app when she logs in first"). `lib/designAgreement.ts` writes the consulting agreement as plain text from the Setup numbers and the client's details. Eli reads and signs it in Setup; the exact text is saved in `design_agreements.body` with its SHA-256. The first time she opens her link she is shown that saved text and nothing else; she enters her legal name, mailing address, phone and email, ticks the box, types her name, **I agree**. Her row saves the same text plus her details, the time, IP and browser. The route refuses every other action until then. Both sides can read and download it under **Agreement**.
+
+**Migrations:** `20261207120000_design_tracker.sql` — six tables (`design_settings`, `design_items`, `design_hours`, `design_hour_blocks`, `design_log`, `design_agreements`), RLS owner/manager, realtime. **Run before the push**; read-back expects `tables_ready = 6`, `settings_rows = 1`. Safe to re-run over the earlier five-table draft.
+
+**Watch-outs.**
+- **Do not give the designer page the anon Supabase client.** It polls `/api/design` every 10 seconds on purpose. Without a login RLS returns nothing; with a login she could read every table whose policy is "any signed-in user" (fourteen migrations have one). The polling is the price of the wall.
+- **Anyone holding the link can open it.** It is 48 random hex characters and is never listed, but it is a bearer link, like a registration link. "New link" kills the old one at once.
+- **RLS on the design tables is owner/manager; the Nadine's page body is still Eli-only by email.** The page gate is not the data boundary. A manager with the anon key can read these tables, including the fee numbers.
+- **Rows are never deleted.** Removing an item or an hours line stamps `deleted_at`; the log and the approved blocks have no update or delete policy at all.
+- **Numerics come back from PostgREST as strings.** Everything goes through `normItem` / `normHour` / `normBlock` / `normTerms`. Add a numeric column and it needs adding there.
+- **`Checked<T>` in `lib/designTracker.ts` is a flat shape, not a union**, because `strict` is off and a union does not narrow on `!c.ok`.
+- Withdraw and edit-while-Proposed carry `status = 'proposed'` in the WHERE, so an approval that lands between her read and her write wins.
+- **Not verified end to end.** Checked: `tsc`, selftest, 22 assertions on the sums and input checks, and the screen drawn in a browser harness with mock data (both themes, phone width, heaviest and empty). NOT checked: anything that touches the database (the migration, RLS, realtime, the route).
+- **The saved text is the agreement, not `lib/designAgreement.ts`.** That file only writes the text at the moment Eli signs. Editing it, or the Setup numbers, afterwards changes nothing either side agreed to. **Bump `AGREEMENT_VERSION` when the wording changes** so both are asked again; her link then shows "not ready" until Eli re-signs.
+- After she has agreed, Setup hides the sign button on purpose. Changing the numbers after that moves the tracker's sums away from the signed text; nothing stops it and nothing warns.
+- `design_agreements` has no update or delete policy, and the office insert policy allows `party = 'client'` only. Her row is written by the route alone. One designer row per version (unique index).
+- She agrees to a fingerprint: the page sends the SHA-256 of the text it showed, and the route refuses if Eli re-signed in between. The page does not poll while she is reading.
+- **A link is not proof of who clicked.** The record is her typed name, the details she entered, time, IP and browser, plus the fact that the link was sent to her. Send it to her own phone or email. Not reviewed by a lawyer.
+
+**Files:** `supabase/migrations/20261207120000_design_tracker.sql` · `lib/designTracker.ts` · `lib/designAgreement.ts` · `components/nadines/DesignAgreement.tsx` · `app/api/design/route.ts` · `app/design/[token]/page.tsx` · `app/design/[token]/layout.tsx` · `components/nadines/DesignTrackerView.tsx` · `components/nadines/DesignSection.tsx` · `app/(main)/nadines/page.tsx` · `components/layout/Rail.tsx`.
+
+---
+
 ## v1.58.6 — A rental quantity can be a fraction — Nov 23, 2026
 
 **Why.** Lori: "I entered this line item as .5 so the charge comes to the 435 pictured but after saving it gets rid of the quantity value but keeps the other outputs." `WorkOrderPopup` saved rental qty with `parseInt` — `0.5` → `0` → `null` — while the charge (already derived on screen from 0.5 × rate) saved fine. The row looked right until reopened.

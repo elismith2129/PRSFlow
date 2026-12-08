@@ -680,6 +680,19 @@ const PETTY_STEPS=[
 // to whoever built it, it doesn't belong here.
 const VERSIONS=[
   {
+    ver:'v1.59.0', date:'Dec 7, 2026',
+    headline:'Nadine\'s: a design tracker Eli shares with the designer.',
+    desc:'For the Nadine\'s fit-out. Nothing changes for studio staff.',
+    changes:[
+      '<b>Nadine\'s &rarr; Design</b> opens on the design list: every furniture and decor item with its price and status, with a big tab for each room and what that room adds up to.',
+      'The designer adds items and logs her hours through her own link. She has no PRSFlo login and sees nothing else in the app.',
+      'Nothing is bought until Eli approves it. Her hours cannot go past what Eli has approved.',
+      'The consulting agreement is in the app. Eli signs it in Setup; she reads and agrees to it the first time she opens her link, before anything else opens.',
+    ],
+    affects:'Eli.',
+    dev:['design_* tables (migration 20261207120000); /design/[token] + /api/design (service role, token gate); components/nadines/DesignTrackerView.tsx shared by both sides.'],
+  },
+  {
     ver:'v1.58.6', date:'Nov 23, 2026',
     headline:'A rental quantity can be a half.',
     desc:'Entering 0.5 on a rental line kept the charge but lost the quantity on save.',
