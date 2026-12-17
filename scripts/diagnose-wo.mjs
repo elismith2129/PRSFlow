@@ -27,7 +27,7 @@ import path from 'path'
 
 // Mirrors lib/studios.ts (a plain .mjs script can't import the TS module).
 const STUDIO_LOCATIONS = [
-  { name: 'Paramount', rooms: ['Studio A', 'Studio B', 'Studio C', 'Studio E', 'Studio X'] },
+  { name: 'Paramount', rooms: ['Studio A', 'Studio B', 'Studio C', 'Studio E', 'Studio X', "Nadine's"] },
   { name: 'Ameraycan', rooms: ['Studio A', 'Studio B'] },
   { name: 'Encore', rooms: ['Studio A', 'Studio B'] },
   { name: 'Track', rooms: ['North', 'South'] },

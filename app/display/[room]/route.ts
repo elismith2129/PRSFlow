@@ -607,7 +607,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ room: strin
 
   const body =
     `<div style="padding:12px 18px 8px;border-bottom:1px solid ${WASH};overflow:hidden">`
-    + `<span style="font-family:${ARCHIVO};font-weight:900;font-size:30px;color:${FG};text-transform:uppercase">${esc(room.location)} ${esc(room.studio)}</span>`
+    + `<span style="font-family:${ARCHIVO};font-weight:900;font-size:30px;color:${FG};text-transform:uppercase">${esc(room.title)}</span>`
     + `<span style="font-size:26px;font-weight:800;color:${FG};opacity:.7;margin-left:14px">${esc(range)}</span>`
     + `<span style="float:right;font-family:${MONO};font-size:18px;font-weight:700;color:${FG};opacity:.6;margin-top:12px">${esc(stamp)}</span>`
     + `</div>`

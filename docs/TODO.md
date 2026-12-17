@@ -5,11 +5,21 @@ says what's still owed. Add when something is parked, strike when it ships
 (move it to the CHANGELOG), and date every line so stale items are obvious.
 Newest at the top of each group.*
 
+## Nadine's on the calendar + TV wall (Dec 16, v1.60.0)
+
+- [ ] **Point the Nadine's TV at** `http://paramountrecordingla.com/prsflow-display/prs-nadines` (after the push). Check it in a laptop browser first. *(Dec 16)*
+- [ ] **If that TV is not on a network the WordPress host has whitelisted**, the 15-second poll can hit "429 Too Many Requests" (see `docs/TV-DISPLAY-BRIEF.md`) — ask the host to add that building's IP. *(Dec 16)*
+- [ ] **Eli to rule:** a Nadine's booking is a normal Paramount booking (work order, billing hub, Paramount runner hub and daily ops). Fine as is, or does Nadine's need its own event type / stay out of the runner hub? *(Dec 16)*
+- [ ] **Room rate for Nadine's** — none on file; add one in Admin → Room rates if it should prefill. *(Dec 16)*
+- [ ] **Print one Nadine's work order PDF** and check "PRS Nadine's" fits the Studio column. *(Dec 16)*
+
 ## Nadine's design tracker (Dec 7, v1.59.0)
 
 - [ ] **Run the migration** `20261207120000_design_tracker.sql` before the push; expect `tables_ready = 6`, `settings_rows = 1`. Safe to re-run if the first draft was already run. *(Dec 7)*
-- [ ] **Eli: read the agreement text all the way through before signing it** (Setup → Read and sign). Claude wrote it; no lawyer has read it. Worth an hour of one, mostly on contractor classification. *(Dec 7)*
-- [ ] **Send her the link to her own phone or email**, and after she agrees, download the copy under Agreement and email it to her. *(Dec 7)*
+- [x] ~~Read and sign the agreement in Setup~~ the in-app agreement was removed Dec 8 (v1.59.1). *(Dec 8)*
+- [ ] **The contract is a PDF now** (`Nadines Design Consulting Agreement.pdf`, delivered in chat Dec 8). Claude wrote it; no lawyer has read it. Fill in the names, both sign, each keep a copy. *(Dec 8)*
+- [ ] **Send her the link to her own phone or email.** With no agree screen, whoever has the link is in; Setup → New link kills an old one. *(Dec 8)*
+- [ ] **Unused in the database since v1.59.1:** `design_agreements`, and `client_legal_name` / `client_address` / `client_phone` / `client_email` on `design_settings`. Drop them in some later migration if they ever bother anyone. *(Dec 8)*
 - [ ] **First run on the preview:** `/nadines` → Design → Setup: type her name, check the six numbers against the signed agreement, Turn on her link, open the link in a private window. Then the Dec 7 test batch. Nothing that touches the database was run by Claude. *(Dec 7)*
 - [x] ~~Confirm Eli's role is `owner` or `manager`~~ Eli, Dec 7: "im the owner". Not read from the database by Claude; if Design says "could not load" after the migration, check here first. (`select role from user_profiles where email = 'eli@paramountrecording.com'`). The design tables are owner/manager by RLS; any other role sees "could not load". *(Dec 7)*
 - [x] ~~Which workflow doc is current?~~ Eli, Dec 7: Claude always gives the terminal command and Eli pushes. `CLAUDE.md` → Commands corrected. Still stale: the comment block at the top of `scripts/push.sh`. *(Dec 7)*

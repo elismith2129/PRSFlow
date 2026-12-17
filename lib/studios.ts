@@ -1,5 +1,9 @@
+// Nadine's (Eli, 2026-12-16: "need it on the cal (we have it on the dashboard)")
+// is the venue next door, carried as Paramount's sixth room — the same place the
+// dashboard has had it since the §14 ruling. Being in this list is what makes it
+// a calendar row, a room in every picker, and a wall display (prs-nadines).
 export const STUDIO_LOCATIONS = [
-  { name: 'Paramount', rooms: ['Studio A', 'Studio B', 'Studio C', 'Studio E', 'Studio X'] },
+  { name: 'Paramount', rooms: ['Studio A', 'Studio B', 'Studio C', 'Studio E', 'Studio X', "Nadine's"] },
   { name: 'Ameraycan', rooms: ['Studio A', 'Studio B'] },
   { name: 'Encore', rooms: ['Studio A', 'Studio B'] },
   { name: 'Track', rooms: ['North', 'South'] },

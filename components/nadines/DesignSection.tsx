@@ -7,6 +7,7 @@
 // and hands the shared screen (DesignTrackerView) the actions the office is
 // allowed: approve / decline, move an item along, enter what was paid, approve
 // a block of hours, and Setup (her name, the deal's numbers, her link).
+// There is no agreement in the app (removed 2026-12-08): the contract is a PDF.
 //
 // The designer never comes through here. Her side is app/design/[token] and
 // /api/design. See the header of the migration for why she has a link and not
@@ -22,11 +23,6 @@ import { useUserProfile } from '@/hooks/useUserProfile'
 import { toast } from '@/components/ui/Toaster'
 import { formatCurrency } from '@/lib/format'
 import { DesignTrackerView, type TrackerActions } from '@/components/nadines/DesignTrackerView'
-import { AgreementView, AgreementText } from '@/components/nadines/DesignAgreement'
-import {
-  AGREEMENT_VERSION, agreementBody, checkParty, clientSignatureBlock, signedStamp, sha256Hex,
-  type AgreementRow, type AgreementState, type Party,
-} from '@/lib/designAgreement'
 import {
   STATUS_LABEL, normTerms, normItem, normHour, normBlock, newShareToken, num,
   type DesignData, type DesignLogLine, type DesignTerms,
@@ -39,19 +35,15 @@ export function DesignSection() {
   const me = profile?.display_name || profile?.email || 'Office'
   const [data, setData] = useState<DesignData | null>(null)
   const [token, setToken] = useState<string | null>(null)
-  const [agreement, setAgreement] = useState<AgreementState>({ client: null, designer: null, body: null })
-  const [clientParty, setClientParty] = useState<Party>({ legal_name: '', mailing_address: '', phone: '', email: '' })
   const [failed, setFailed] = useState(false)
 
   const load = useCallback(async () => {
-    const [st, i, h, b, l, ag] = await Promise.all([
+    const [st, i, h, b, l] = await Promise.all([
       supabase.from('design_settings').select('*').eq('id', 1).limit(1),
       supabase.from('design_items').select('*').is('deleted_at', null).order('item_no'),
       supabase.from('design_hours').select('*').is('deleted_at', null).order('work_date', { ascending: false }).order('created_at', { ascending: false }),
       supabase.from('design_hour_blocks').select('*').order('approved_at'),
       supabase.from('design_log').select('*').order('created_at', { ascending: false }).limit(150),
-      supabase.from('design_agreements').select('id, party, version, signed_name, legal_name, mailing_address, phone, email, body, body_sha256, signed_at')
-        .eq('version', AGREEMENT_VERSION).order('signed_at', { ascending: false }),
     ])
     const ok = [
       dbResult('Loading the design setup', st.error),
@@ -59,20 +51,10 @@ export function DesignSection() {
       dbResult('Loading the hours', h.error),
       dbResult('Loading the approved blocks', b.error),
       dbResult('Loading the design log', l.error),
-      dbResult('Loading the agreement', ag.error),
     ].every(Boolean)
     if (!ok) { setFailed(true); return }
     setFailed(false)
     setToken((st.data?.[0]?.share_token as string | null) ?? null)
-    const rows = (ag.data ?? []) as AgreementRow[]
-    const c = rows.find(r => r.party === 'client') ?? null
-    const d = rows.find(r => r.party === 'designer') ?? null
-    setAgreement({ client: c, designer: d, body: d?.body ?? c?.body ?? null })
-    const row = st.data?.[0]
-    setClientParty({
-      legal_name: row?.client_legal_name ?? '', mailing_address: row?.client_address ?? '',
-      phone: row?.client_phone ?? '', email: row?.client_email ?? '',
-    })
     setData({
       terms: normTerms(st.data?.[0]),
       items: (i.data ?? []).map(normItem),
@@ -93,7 +75,7 @@ export function DesignSection() {
   useEffect(() => {
     load()
     const ch = supabase.channel('nadines-design')
-    for (const table of ['design_settings', 'design_items', 'design_hours', 'design_hour_blocks', 'design_log', 'design_agreements']) {
+    for (const table of ['design_settings', 'design_items', 'design_hours', 'design_hour_blocks', 'design_log']) {
       ch.on('postgres_changes', { event: '*', schema: 'public', table }, () => { load() })
     }
     ch.subscribe()
@@ -184,54 +166,16 @@ export function DesignSection() {
         mode="office"
         data={data}
         actions={actions}
-        agreement={<AgreementView state={agreement} />}
-        setup={<Setup terms={data.terms} token={token} me={me} account={profile?.email ?? null} onChanged={load} log={log} agreement={agreement} clientParty={clientParty} />}
+        setup={<Setup terms={data.terms} token={token} me={me} onChanged={load} log={log} />}
       />
     </div>
   )
 }
 
 // ── Setup: her name, the deal's numbers, her link ───────────────────────────
-function Setup({ terms, token, me, account, onChanged, log, agreement, clientParty }: {
-  terms: DesignTerms; token: string | null; me: string; account: string | null; onChanged: () => void; log: (a: string) => Promise<void>
-  agreement: AgreementState; clientParty: Party
+function Setup({ terms, token, me, onChanged, log }: {
+  terms: DesignTerms; token: string | null; me: string; onChanged: () => void; log: (a: string) => Promise<void>
 }) {
-  const [cp, setCp] = useState({ ...clientParty, signed_name: '' })
-  const [preview, setPreview] = useState<string | null>(null)
-  const [signing, setSigning] = useState(false)
-  // She has agreed: the deal is fixed. A new signature here would not change
-  // what she agreed to, so the button goes away instead of pretending it would.
-  const settled = !!agreement.designer
-
-  const readAgreement = () => {
-    const c = checkParty(cp)
-    if (!c.ok) { toast(c.error, 'error'); return }
-    setPreview(agreementBody(terms, c.value))
-  }
-  const sign = async () => {
-    const c = checkParty(cp)
-    if (!c.ok || !preview) return
-    setSigning(true)
-    const now = new Date()
-    const body = preview + clientSignatureBlock(c.value.signed_name, signedStamp(now))
-    const { legal_name, mailing_address, phone, email, signed_name } = c.value
-    const saved = await supabase.from('design_settings').update({
-      client_legal_name: legal_name, client_address: mailing_address, client_phone: phone, client_email: email,
-      updated_by: me, updated_at: now.toISOString(),
-    }).eq('id', 1)
-    if (!dbResult('Saving the client details', saved.error)) { setSigning(false); return }
-    const { error } = await supabase.from('design_agreements').insert({
-      party: 'client', version: AGREEMENT_VERSION, signed_name, legal_name, mailing_address, phone, email,
-      body, body_sha256: await sha256Hex(body), signed_account: account, signed_at: now.toISOString(),
-    })
-    setSigning(false)
-    if (!dbResult('Signing the agreement', error)) return
-    await log(`${signed_name} signed the consulting agreement for the client (version ${AGREEMENT_VERSION})`)
-    toast('Signed. She will be shown this text the next time she opens her link.')
-    setPreview(null)
-    onChanged()
-  }
-
   const [f, setF] = useState({
     designer_name: terms.designer_name ?? '',
     budget_low: String(terms.budget_low), budget_high: String(terms.budget_high),
@@ -281,7 +225,7 @@ function Setup({ terms, token, me, account, onChanged, log, agreement, clientPar
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 12 }}>
       <div className="c-panel" style={{ padding: 16, height: 330, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div style={lbl}>The deal (the agreement is written from these)</div>
+        <div style={lbl}>The deal (match the signed contract)</div>
         <label>
           <div style={{ ...lbl, marginBottom: 4 }}>Designer&apos;s name</div>
           <input className="c-input c-inset2" value={f.designer_name} maxLength={80}
@@ -298,53 +242,12 @@ function Setup({ terms, token, me, account, onChanged, log, agreement, clientPar
         <div style={{ flex: 1 }} />
         <button className="c-btn c-control c-raised-primary" style={{ alignSelf: 'flex-start' }} onClick={saveTerms}>Save setup</button>
       </div>
-      <div className="c-panel" style={{ padding: 16, height: 330, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={lbl}>The agreement</div>
-        {settled ? (
-          <div style={{ fontSize: 13, lineHeight: 1.55 }}>
-            Both sides have agreed. {agreement.designer!.signed_name} agreed on {new Date(agreement.designer!.signed_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}.
-            The text is under <b>Agreement</b>, with a download. It cannot be changed here: to change the deal now, agree the change with her in writing (an email you both answer is enough).
-          </div>
-        ) : (
-          <>
-            <div style={{ fontSize: 12.5, lineHeight: 1.45, opacity: 0.75 }}>
-              {agreement.client
-                ? `You signed as ${agreement.client.signed_name}. She has not agreed yet. Signing again replaces the text she will be shown.`
-                : 'Save the numbers first. Then fill this in and sign; she is shown the text you signed the first time she opens her link.'}
-            </div>
-            <input className="c-input c-inset2" placeholder="Client legal name (the company that is hiring her)" value={cp.legal_name} maxLength={160} onChange={e => setCp(p => ({ ...p, legal_name: e.target.value }))} />
-            <input className="c-input c-inset2" placeholder="Client mailing address" value={cp.mailing_address} maxLength={300} onChange={e => setCp(p => ({ ...p, mailing_address: e.target.value }))} />
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-              <input className="c-input c-inset2" placeholder="Phone" value={cp.phone} maxLength={40} onChange={e => setCp(p => ({ ...p, phone: e.target.value }))} />
-              <input className="c-input c-inset2" placeholder="Email" value={cp.email} maxLength={160} onChange={e => setCp(p => ({ ...p, email: e.target.value }))} />
-            </div>
-            <input className="c-input c-inset2" placeholder="Type your full name to sign" value={cp.signed_name} maxLength={160} onChange={e => setCp(p => ({ ...p, signed_name: e.target.value }))} />
-            <div style={{ flex: 1 }} />
-            <button className="c-btn c-control c-raised-primary" style={{ alignSelf: 'flex-start' }} onClick={readAgreement}>Read and sign</button>
-          </>
-        )}
-      </div>
-      {preview && (
-        <div className="c-modal-backdrop" onClick={e => { if (e.target === e.currentTarget) setPreview(null) }}>
-          <div className="c-modal" style={{ maxWidth: 760, color: 'var(--c-fg)' }}>
-            <div style={{ fontSize: 16, fontWeight: 800, marginBottom: 10 }}>Read it, then sign</div>
-            <AgreementText body={preview} height="min(60dvh, 560px)" />
-            <div style={{ fontSize: 12.5, opacity: 0.7, margin: '10px 0' }}>
-              This exact text is saved with your name and the time, and it is what she will be asked to agree to. The numbers come from The deal; if one is wrong, cancel, fix it, Save setup, and come back.
-            </div>
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <button className="c-soft c-control c-raised" onClick={() => setPreview(null)}>Cancel</button>
-              <button className="c-btn c-control c-raised-primary" disabled={signing} onClick={sign}>{signing ? 'Signing…' : `Sign as ${cp.signed_name.trim()}`}</button>
-            </div>
-          </div>
-        </div>
-      )}
       <div className="c-panel" style={{ padding: 16, height: 330, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={lbl}>Her link</div>
         <div style={{ fontSize: 13, lineHeight: 1.5 }}>
           She has no PRSFlo login. This link opens the design tracker and nothing else in the app.
-          Anyone who has the link can open it, so send it to her directly. The first time she opens it she is
-          shown the agreement and must agree before anything else opens.
+          Anyone who has the link can open it, so send it to her directly. She can add items,
+          edit them until you approve them, and log hours up to what you have approved.
         </div>
         {token ? (
           <>

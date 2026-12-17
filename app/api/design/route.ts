@@ -8,14 +8,13 @@
 // the same idea as a registration link, and Eli can turn it off or replace it
 // from /nadines → Design → Setup.
 //
-// THE AGREEMENT COMES FIRST (Eli, 2026-12-07: "a regular text agreement that
-// she agrees to in the app when she logs in first"). Until Eli has signed for
-// the client, the link shows a "not ready" line. Once he has, it shows the text
-// he signed and nothing else, and every action below is refused, until she
-// agrees ('agree'). Her agreement saves that same text word for word, her
-// details, the time, and the address and browser it came from. One per version.
+// NO AGREEMENT SCREEN (Eli, 2026-12-08: "this create a designer thing is too
+// much. i just want the tracker we built and then just a pdf contract for
+// her"). v1.59.0 made her agree to a text contract here before anything
+// opened; that is gone. The contract is a PDF the two of them sign outside the
+// app. The link opens the tracker straight away.
 //
-// WHAT THE LINK CAN DO after that (checked here, every time, whatever the page sends):
+// WHAT THE LINK CAN DO (checked here, every time, whatever the page sends):
 //   · read the tracker: items, hours, approved blocks, the log, the deal's numbers
 //   · add an item to a room (it lands as Proposed)
 //   · edit it while it is still Proposed; once Eli approves it, only its note
@@ -26,20 +25,17 @@
 // was paid, approve hours, change the deal's numbers, or see the share token.
 // Those are the office's, through RLS on the tables.
 //
-// It touches the six design_* tables and the rate-limit table. Nothing else.
+// It touches five design_* tables (settings, items, hours, hour blocks, log)
+// and the rate-limit table. Nothing else. design_agreements exists in the
+// database from v1.59.0 and is no longer read or written by anything.
 // ─────────────────────────────────────────────────────────────────────────────
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { createHash } from 'crypto'
 import { checkRateLimit } from '@/lib/rateLimit'
 import {
   SHARE_TOKEN_RE, checkItemDraft, checkHoursDraft, normTerms, normItem, normHour, normBlock,
   summarize, type DesignData, type DesignLogLine,
 } from '@/lib/designTracker'
-import {
-  AGREEMENT_VERSION, checkParty, designerBlock, signedStamp, type AgreementRow, type AgreementState,
-} from '@/lib/designAgreement'
-
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
@@ -62,19 +58,6 @@ async function gate(token: string | null | undefined) {
     .eq('id', 1).eq('share_token', token).limit(1)
   return data?.[0] ?? null
 }
-
-/** The newest client signature and her agreement, for the current wording. */
-async function readAgreement(): Promise<{ client: AgreementRow | null; designer: AgreementRow | null } | null> {
-  const { data, error } = await supabaseAdmin.from('design_agreements')
-    .select('id, party, version, signed_name, legal_name, mailing_address, phone, email, body, body_sha256, signed_at')
-    .eq('version', AGREEMENT_VERSION).order('signed_at', { ascending: false })
-  if (error) return null
-  const rows = (data ?? []) as AgreementRow[]
-  return { client: rows.find(r => r.party === 'client') ?? null, designer: rows.find(r => r.party === 'designer') ?? null }
-}
-const pub = (r: AgreementRow | null) => (r ? { signed_name: r.signed_name, legal_name: r.legal_name, signed_at: r.signed_at } : null)
-const agreementState = (a: { client: AgreementRow | null; designer: AgreementRow | null }): AgreementState =>
-  ({ client: pub(a.client), designer: pub(a.designer), body: a.designer?.body ?? a.client?.body ?? null })
 
 async function readAll(settings: Record<string, unknown>): Promise<DesignData | null> {
   const [i, h, b, l] = await Promise.all([
@@ -105,14 +88,9 @@ async function logLine(action: string, by: string) {
 export async function GET(req: NextRequest) {
   const settings = await gate(req.nextUrl.searchParams.get('token'))
   if (!settings) return json({ state: 'invalid' }, 404)
-  const ag = await readAgreement()
-  if (!ag) return json({ state: 'error', error: 'Could not load the tracker. Try again in a moment.' }, 500)
-  if (!ag.client) return json({ state: 'not_ready' })
-  // Not agreed yet: the text, and nothing from the tracker.
-  if (!ag.designer) return json({ state: 'agreement', agreement: agreementState(ag) })
   const data = await readAll(settings)
   if (!data) return json({ state: 'error', error: 'Could not load the tracker. Try again in a moment.' }, 500)
-  return json({ state: 'ok', data, agreement: agreementState(ag) })
+  return json({ state: 'ok', data })
 }
 
 // ─── POST /api/design ───────────────────────────────────────────────────────
@@ -131,34 +109,6 @@ export async function POST(req: NextRequest) {
   const by = (settings.designer_name as string | null)?.trim() || 'Designer'
   const action = String(body.action || '')
   const id = typeof body.id === 'string' ? body.id : ''
-
-  const ag = await readAgreement()
-  if (!ag) return json({ error: 'Could not check the agreement. Try again.' }, 500)
-
-  if (action === 'agree') {
-    if (!ag.client) return json({ error: 'The agreement is not ready yet. Ask Eli.' }, 409)
-    if (ag.designer) return json({ ok: true })
-    if (body.agree !== true) return json({ error: 'Tick the box to agree.' }, 400)
-    // She must be agreeing to the text she was shown: the page sends back the
-    // fingerprint of what it displayed. If Eli re-signed in between, it differs.
-    if (body.body_sha256 !== ag.client.body_sha256) return json({ error: 'The agreement was updated while you were reading. Reload the page and read it again.' }, 409)
-    const c = checkParty(body as Record<string, unknown>)
-    if (!c.ok) return json({ error: c.error }, 400)
-    const now = new Date()
-    const text = ag.client.body + designerBlock(c.value, signedStamp(now))
-    const { error } = await supabaseAdmin.from('design_agreements').insert({
-      party: 'designer', version: AGREEMENT_VERSION, ...c.value,
-      body: text, body_sha256: createHash('sha256').update(text, 'utf8').digest('hex'),
-      client_agreement_id: ag.client.id, ip, user_agent: (req.headers.get('user-agent') || '').slice(0, 300),
-      signed_at: now.toISOString(),
-    })
-    if (error) return json({ error: 'Your agreement was NOT saved. Try again.' }, 500)
-    await logLine(`${c.value.signed_name} agreed to the consulting agreement (version ${AGREEMENT_VERSION})`, by)
-    return json({ ok: true })
-  }
-
-  // Nothing else until she has agreed.
-  if (!ag.client || !ag.designer) return json({ error: 'Agree to the consulting agreement first. Reload the page.' }, 403)
 
   if (action === 'item_add') {
     const c = checkItemDraft((body.item ?? {}) as Record<string, unknown>)

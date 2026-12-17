@@ -381,6 +381,26 @@ See the "Security hardening" Decisions Log subsection for what shipped. Original
 
 ## 4. Session Notes
 
+### December 16, 2026 — Nadine's goes on the calendar and gets a wall (v1.60.0)
+
+Eli: "i need to make a cal for nadines. just like our other tv displays. also need it on the cal (we have its on the dashboard)."
+
+**What it turned out to be.** One entry. The calendar rows, the room pickers and the wall slugs are all derived from `STUDIO_LOCATIONS`, so adding `"Nadine's"` to Paramount's rooms did the calendar and the display together. The dashboard already matched on `location = Paramount, studio = Nadine's`, so a booking made on the calendar lights the dashboard card with no change there beyond making the empty card clickable.
+
+**Claude's calls, not Eli's — say if any is wrong:**
+- **Under Paramount, as its sixth room**, not a fifth venue. That is where the dashboard put it (§14) and a new venue would have needed a venue code, a runner hub and constraint changes in six tables. The cost: Nadine's bookings read as Paramount's everywhere a venue is totalled or filtered (runner hub, daily ops, financials).
+- **Bookings there make work orders like any room.** Nothing special-cased. Not asked: whether Nadine's events (rehearsals, dinners, shows) should have their own session type or rates.
+- **The wall header says NADINE'S**, not PARAMOUNT NADINE'S. `OWN_NAME_ROOMS` in `lib/displayRooms.ts`.
+- **Slug `prs-nadines`.** The slug maker now strips anything that is not a letter, digit or hyphen; without that the address would have carried an apostrophe the WordPress plugin rejects.
+
+**Not done:** no mock (nothing new to look at — one more row and one more wall in the existing designs). Not tested on a panel or against live data; the device shell cannot reach Supabase. No room rate, no room lock row.
+
+### December 8, 2026 — The in-app agreement comes back out (v1.59.1)
+
+Eli put v1.59.0 live, opened Setup, and stopped at the agreement: "this create a designer thing is too much. i just want the tracker we built and then just a pdf contract for her." Removed the same day: no signing in Setup, no agree-first screen on her link, no Agreement view. The contract is a PDF again, with the terms he set on Dec 7 (half up front and half after, no refunds, two months).
+
+**Why it was wrong for him.** He asked whether click-to-agree was legitimate and it is, but "legitimate" was not the question that mattered; "is it less work than a PDF" was, and for one contractor it is not. Four fields for him, five for her, a read-and-sign pop-up and a gate, to replace one signature on one page. **Kept in the database, unused:** `design_agreements` and the `client_*` columns (no migration to drop them; see CHANGELOG v1.59.1). **Not changed:** she still has a link and no login, and the route still decides what the link can do.
+
 ### December 7, 2026 — Nadine's design tracker, and why the designer got a link instead of a login (v1.59.0, NOT YET RUN AGAINST THE DATABASE)
 
 **Why.** Eli made a deal with a design consultant for Nadine's: $20-25k furnishings budget, $5k one-time fee, $150 an hour after 25 hours. She consults on site; his team installs and picks up; his contractors do the work. He asked for a contract, the standard way to keep track of it all, and "an interactive shareable section of the app for her and I to inventory, and keep track of everything."

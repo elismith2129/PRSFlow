@@ -4,7 +4,9 @@
 // (Eli, 2026-12-07).
 //
 // Public route, outside (main): no AuthGuard, no nav, no Supabase session. The
-// 48-hex token in the address is the whole gate, like a registration link. It
+// 48-hex token in the address is the whole gate, like a registration link, and
+// it opens straight onto the tracker (the agree-first screen of v1.59.0 was
+// removed 2026-12-08; the contract is a PDF signed outside the app). It
 // draws the same screen the office sees (DesignTrackerView, mode "designer")
 // and does everything through /api/design, which decides what the link may do.
 //
@@ -16,13 +18,11 @@
 // client: without a login RLS would return nothing, and with one she could
 // read the rest of the app.
 // ─────────────────────────────────────────────────────────────────────────────
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { toast } from '@/components/ui/Toaster'
 import { DesignTrackerView, type TrackerActions } from '@/components/nadines/DesignTrackerView'
 import type { DesignData } from '@/lib/designTracker'
-import { AgreementFirstVisit, AgreementView } from '@/components/nadines/DesignAgreement'
-import { sha256Hex, type AgreementState } from '@/lib/designAgreement'
 
 const POLL_MS = 10_000
 
@@ -30,22 +30,15 @@ export default function DesignerPage() {
   // useParams, like /register/[token]: the installed React is 18, which has no use().
   const token = String(useParams<{ token: string }>()?.token ?? '')
   const [data, setData] = useState<DesignData | null>(null)
-  const [state, setState] = useState<'loading' | 'ok' | 'invalid' | 'offline' | 'not_ready' | 'agreement'>('loading')
-  const [agreement, setAgreement] = useState<AgreementState | null>(null)
-
-  const stateRef = useRef(state)
-  stateRef.current = state
+  const [state, setState] = useState<'loading' | 'ok' | 'invalid' | 'offline'>('loading')
 
   const load = useCallback(async () => {
     try {
       const res = await fetch(`/api/design?token=${encodeURIComponent(token)}`, { cache: 'no-store' })
       if (res.status === 404) { setState('invalid'); return }
       const body = await res.json()
-      if (body.state === 'not_ready') { setState('not_ready'); return }
-      if (body.state === 'agreement') { setAgreement(body.agreement as AgreementState); setState('agreement'); return }
       if (body.state !== 'ok') { setState(s => (s === 'ok' ? 'ok' : 'offline')); return }
       setData(body.data as DesignData)
-      setAgreement(body.agreement as AgreementState)
       setState('ok')
     } catch {
       // Keep showing what we have; a dropped connection on site is normal.
@@ -60,12 +53,8 @@ export default function DesignerPage() {
 
   useEffect(() => {
     load()
-    // While she is reading the agreement the page does not re-fetch it: the
-    // text must not change under her. (The route checks, when she agrees, that
-    // what she read is still the text in force.)
-    const due = () => document.visibilityState === 'visible' && stateRef.current !== 'agreement'
-    const t = setInterval(() => { if (due()) load() }, POLL_MS)
-    const onShow = () => { if (due()) load() }
+    const t = setInterval(() => { if (document.visibilityState === 'visible') load() }, POLL_MS)
+    const onShow = () => { if (document.visibilityState === 'visible') load() }
     document.addEventListener('visibilitychange', onShow)
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', onShow) }
   }, [load])
@@ -110,16 +99,8 @@ export default function DesignerPage() {
     </div>
   )
 
-  if (state === 'not_ready') return shell(<div style={{ opacity: 0.7 }}>The agreement is not ready yet. Eli is finishing the setup; this page will open when he has.</div>)
-  if (state === 'agreement' && agreement?.body) return shell(
-    <AgreementFirstVisit
-      body={agreement.body}
-      clientName={agreement.client?.legal_name || 'the client'}
-      onAgree={async v => post('agree', { ...v, agree: true, body_sha256: await sha256Hex(agreement.body!) })}
-    />,
-  )
   if (state === 'invalid') return shell(<div style={{ opacity: 0.7 }}>This link is not active. Ask Eli for a new one.</div>)
   if (state === 'offline') return shell(<div style={{ opacity: 0.7 }}>Could not reach the tracker. Check your connection; this page will keep trying.</div>)
   if (!data) return shell(<div style={{ opacity: 0.5 }}>Loading…</div>)
-  return shell(<DesignTrackerView mode="designer" data={data} actions={actions} agreement={agreement ? <AgreementView state={agreement} /> : undefined} />)
+  return shell(<DesignTrackerView mode="designer" data={data} actions={actions} />)
 }

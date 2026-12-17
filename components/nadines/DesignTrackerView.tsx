@@ -30,7 +30,8 @@
 //   · each item's LINKS open from the row ("need place for links for each
 //     item"); up to six, one per line in the form
 //   · Hours is its own small page, off the main one
-//   · Activity, Agreement and Setup are three quiet words under the list
+//   · Activity and Setup are two quiet words under the list (there was an
+//     in-app Agreement too; removed 2026-12-08, the contract is a PDF)
 // HISTORY, so nobody rebuilds a rejected version: v1 had the boxes and table
 // he liked, plus view tabs (Items / Hours / Log / Agreement / Setup) and a row
 // of status filter pills, which he had removed. v2 grouped the list by stage
@@ -66,7 +67,7 @@ export type TrackerActions = {
   approveBlock?: (hours: number, note: string | null) => Promise<boolean>
 }
 
-type View = 'items' | 'hours' | 'log' | 'agreement' | 'setup'
+type View = 'items' | 'hours' | 'log' | 'setup'
 
 /** What the office can set an item to from its form. */
 const OFFERED: DesignStatus[] = ['proposed', 'approved', 'ordered', 'delivered', 'installed', 'declined', 'returned']
@@ -99,14 +100,12 @@ function StatusPill({ s }: { s: DesignStatus }) {
   )
 }
 
-export function DesignTrackerView({ mode, data, actions, setup, agreement }: {
+export function DesignTrackerView({ mode, data, actions, setup }: {
   mode: 'office' | 'designer'
   data: DesignData
   actions: TrackerActions
   /** Office only: the Setup view (her name, the deal's numbers, the link). */
   setup?: ReactNode
-  /** The signed agreement, to read and download (components/nadines/DesignAgreement). */
-  agreement?: ReactNode
 }) {
   const isMobile = useIsMobile()
   const office = mode === 'office'
@@ -144,7 +143,6 @@ export function DesignTrackerView({ mode, data, actions, setup, agreement }: {
 
   const more: { key: View; label: string }[] = [
     { key: 'log', label: 'Activity' },
-    ...(agreement ? [{ key: 'agreement' as View, label: 'Agreement' }] : []),
     ...(office && setup ? [{ key: 'setup' as View, label: 'Setup' }] : []),
   ]
 
@@ -305,7 +303,6 @@ export function DesignTrackerView({ mode, data, actions, setup, agreement }: {
               ))}
             </div>
           )}
-          {view === 'agreement' && agreement}
           {view === 'setup' && setup}
         </>
       )}

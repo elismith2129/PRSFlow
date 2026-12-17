@@ -55,27 +55,52 @@ export type TestBatch = {
 
 export const TEST_BATCHES: TestBatch[] = [
   {
+    id: 'dec-16-2026-nadines-calendar',
+    title: "Nadine's on the calendar and the TV",
+    version: 'v1.60.0',
+    date: 'Dec 16, 2026',
+    intro:
+      "Nadine's is a room on the calendar now, under Paramount. These save for real, so use a test hold and delete it after.",
+    items: [
+      {
+        id: 'v160-cal-row', area: 'Calendar',
+        what: "The calendar has a Nadine's row",
+        how: "Open the calendar. Under Paramount, below Studio X, there is a row named Nadine's.",
+      },
+      {
+        id: 'v160-book', area: 'Calendar',
+        what: "A booking in Nadine's saves and stays in its row",
+        how: "Click an empty day in the Nadine's row and save a test Tech block. It shows in the Nadine's row. Reload the page: still there.",
+      },
+      {
+        id: 'v160-dash', area: 'Dashboard',
+        what: "The dashboard's Nadine's box shows the booking",
+        how: "With the test block on today, open the dashboard. The Nadine's box is filled in. On a day with nothing booked, clicking the empty box opens a new booking with Nadine's already chosen.",
+      },
+      {
+        id: 'v160-wall', area: 'TV displays',
+        what: "The Nadine's TV calendar loads and follows a change",
+        how: "In a browser open paramountrecordingla.com/prsflow-display/prs-nadines. The top says NADINE'S and the test block is on today. Delete the block in the app: it leaves the TV page within about 15 seconds, without a reload.",
+      },
+      {
+        id: 'v160-other-walls', area: 'TV displays',
+        what: 'The other TV calendars are unchanged',
+        how: 'Look at any studio wall (or open paramountrecordingla.com/prsflow-display/prs-a). The header still reads PARAMOUNT STUDIO A and the sessions are as before.',
+      },
+    ],
+  },
+  {
     id: 'dec-07-2026-design-tracker',
     title: "Nadine's design tracker",
     version: 'v1.59.0',
     date: 'Dec 7, 2026',
     intro:
-      "The new Design tab on Nadine's and the designer's link. Everything here saves for real, so use test items and remove them after. Have the link open in a private window (or on a phone) beside the app.",
+      "Nadine's design list and the designer's link (v1.59.1: there is no agreement step any more). Everything here saves for real, so use test items and remove them after. Have the link open in a private window (or on a phone) beside the app.",
     items: [
       {
         id: 'v159-setup-link', area: "Nadine's",
-        what: 'Setup saves the deal, and the link waits for the agreement',
-        how: "Nadine's is its own row on the rail, under Calendar. Open it: it opens on the design list. Press Setup (bottom right, under the list). Type the designer's name, check the six numbers, Save setup. Turn on her link, Copy link, open it in a private window: it says the agreement is not ready yet, and shows no items, hours or numbers.",
-      },
-      {
-        id: 'v159-eli-signs', area: "Nadine's",
-        what: 'Eli reads and signs, and the text carries the right numbers',
-        how: 'Setup → The agreement: fill in the client name, address, phone, email and your name, Read and sign. The pop-up shows the whole agreement: check Section 1 says $5,000, 25 hours, $150, $20,000 to $25,000 and 2 months, and Section 4 says $2,500 and $2,500. Sign. The panel now says you signed and she has not agreed yet.',
-      },
-      {
-        id: 'v159-she-agrees', area: "Nadine's",
-        what: 'She must agree before the tracker opens, and both names are kept',
-        how: 'Within 10 seconds the private window shows the agreement with your client details at the top and "SIGNED FOR CLIENT" at the bottom. Press I agree with the form empty: it refuses and says what is missing. Fill in the details, tick the box, type a name, I agree: the tracker opens. Under Agreement (bottom right, under the list) both sides show who signed and when, and Download a copy saves a text file that ends with her details and "AGREED BY DESIGNER".',
+        what: 'Setup saves the deal and turns the link on',
+        how: "Nadine's is its own row on the rail, under Calendar. Open it: it opens on the design list. Press Setup (bottom right, under the list). Type the designer's name, check the six numbers, Save setup. Turn on her link, Copy link, open it in a private window: it opens straight onto the design list (no sign-in, no agreement screen, no PRSFlo menu), with the same three boxes and room tabs.",
       },
       {
         id: 'v159-propose-approve', area: "Nadine's",

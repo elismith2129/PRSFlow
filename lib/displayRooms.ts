@@ -5,6 +5,7 @@
 // into a Sharp PN-B401 with a remote control, so it is short and lowercase:
 //   Encore  · Studio B -> ers-b
 //   Track   · North    -> trk-north
+//   Paramount · Nadine's -> prs-nadines   (2026-12-16; the apostrophe is dropped)
 import { STUDIO_LOCATIONS } from './studios'
 
 // Matches LOCATION_CODES in the calendar page. 'trs' is accepted as an alias
@@ -24,12 +25,22 @@ export type DisplayRoom = {
   studio: string
   /** Short header label, e.g. "ERS · Studio B" */
   label: string
+  /** The big name at the top of the wall, e.g. "Paramount Studio B". */
+  title: string
 }
+
+// Rooms that go by their own name on the wall. "PARAMOUNT NADINE'S" reads
+// wrong — Nadine's is its own place — so its wall says NADINE'S. (Claude's
+// call, 2026-12-16; delete the entry to get the venue name back.)
+const OWN_NAME_ROOMS = ["Nadine's"]
 
 function roomCode(room: string): string {
   const m = room.match(/^Studio\s+(\w)$/i)
   if (m) return m[1].toLowerCase()
-  return room.toLowerCase().replace(/\s+/g, '-')
+  // Letters, digits and hyphens only: the slug is typed with a TV remote, and
+  // the WordPress plugin refuses anything else (/^[a-z0-9-]{1,40}$/) — an
+  // apostrophe would make a URL that can never load.
+  return room.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')
 }
 
 export const DISPLAY_ROOMS: DisplayRoom[] = STUDIO_LOCATIONS.flatMap(loc => {
@@ -40,6 +51,7 @@ export const DISPLAY_ROOMS: DisplayRoom[] = STUDIO_LOCATIONS.flatMap(loc => {
     location: loc.name,
     studio: room,
     label: `${code.toUpperCase()} · ${room}`,
+    title: OWN_NAME_ROOMS.includes(room) ? room : `${loc.name} ${room}`,
   }))
 })
 

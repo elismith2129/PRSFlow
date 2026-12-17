@@ -20,6 +20,42 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 ---
 
+## v1.60.0 — Nadine's is a calendar room and has a TV wall — Dec 16, 2026
+
+**Why.** Eli: "i need to make a cal for nadines. just like our other tv displays. also need it on the cal (we have it on the dashboard)." Nadine's was a display-only card on the dashboard since the §14 ruling ("no data model for it"). The data model it needed was one entry in the room list.
+
+**What.** `"Nadine's"` is Paramount's sixth room in `STUDIO_LOCATIONS`. Everything that reads that list picks it up: a row on the calendar under Paramount, the 7-day peek, every room picker on the work order, the Studio dropdown, Room rates in Admin, and a wall display.
+
+- `lib/studios.ts`: the room. `scripts/diagnose-wo.mjs`: its mirrored copy of the list.
+- `lib/displayRooms.ts`: slugs are now letters, digits and hyphens only, so the wall is **`prs-nadines`** (no apostrophe; the WordPress plugin refuses anything else). New `title` on a display room; the wall header prints it. Nadine's wall says NADINE'S, not PARAMOUNT NADINE'S (Claude's call). Every other wall's header is unchanged.
+- `app/(main)/page.tsx`: the dashboard's Nadine's card lost `bookable: false` — clicking it empty opens a new booking like any room.
+- The shared probe (`/display/probe`) lists `prs-nadines` on its own, because it loops `DISPLAY_ROOMS`.
+
+**TV address:** `http://paramountrecordingla.com/prsflow-display/prs-nadines`. No change to the WordPress plugin or the Vercel firewall — the slug passes the plugin's check and the firewall rule is on the `/display` path.
+
+**Migrations:** none. **Watch-outs.** (1) A booking at Nadine's is a normal booking: it gets a work order, an invoice number, lands in the billing hub, and shows to Paramount runners and in Paramount's daily ops, because its `location` is Paramount. Tour / Tech / Open Hours blocks still make no work order. If Nadine's should have its own event type or stay out of the runner hub, that is the next build. (2) There is no `room_rates` row for Nadine's, so a new day reads "no rate on file" until a rate is typed on the card or added in Admin → Room rates. (3) It has no `room_locks` row and no mic list; neither page shows it. (4) The work order PDF prints the room as "PRS Nadine's" in a 62pt column sized for "TRS North" — not checked on paper. (5) Financials groups it under Paramount as its own room.
+
+**Files:** `lib/studios.ts` · `lib/displayRooms.ts` · `app/display/[room]/route.ts` · `app/(main)/page.tsx` · `scripts/diagnose-wo.mjs` · `lib/testBatches.ts` · `public/sop.html`.
+
+---
+
+## v1.59.1 — Nadine's design tracker: the in-app agreement is removed — Dec 8, 2026
+
+**Why.** Eli, a day after v1.59.0 went live: "this create a designer thing is too much. i just want the tracker we built and then just a pdf contract for her." The sign-in-Setup / she-agrees-on-first-visit flow was more ceremony than two people furnishing a room need.
+
+**What.** The agreement is gone from the app. Her link opens straight onto the tracker. Setup is two boxes: the deal's numbers and her link. The contract is a PDF signed outside the app.
+
+- `app/api/design/route.ts`: no `agree` action, no agreement check before the other actions, GET returns the tracker directly.
+- `app/design/[token]/page.tsx`: the `not_ready` and `agreement` states and the first-visit screen are gone.
+- `DesignSection.tsx`: the Agreement panel, the read-and-sign pop-up and the `design_agreements` load are gone. `DesignTrackerView.tsx`: the Agreement word under the list is gone.
+- **Deleted:** `lib/designAgreement.ts`, `components/nadines/DesignAgreement.tsx`.
+
+**Migrations:** none. **Watch-outs.** The `design_agreements` table and the four `client_*` columns on `design_settings` are still in the database and still in migration `20261207120000`; nothing reads or writes them. Left in place on purpose (dropping a table is not worth a hand-run migration, and any test signature in it is harmless). **With no agree screen, the link is the only gate: whoever has it is in.** The hours cap and "only the office changes a status" are still enforced by the route. The v1.59.0 entry below describes the agreement flow as built; it no longer exists.
+
+**Files:** `app/api/design/route.ts` · `app/design/[token]/page.tsx` · `components/nadines/DesignSection.tsx` · `components/nadines/DesignTrackerView.tsx` · `lib/testBatches.ts` · `public/sop.html`.
+
+---
+
 ## v1.59.0 — Nadine's design tracker, shared with the designer by link — Dec 7, 2026 (NOT YET RUN AGAINST THE DATABASE)
 
 **Why.** Eli hired a design consultant for the Nadine's fit-out: $5,000 flat for her first 25 hours, $150 an hour after that in blocks he approves first, and a $20,000-$25,000 furnishings budget that he buys from (she specifies, he approves and pays). Eli: "would be great to have an interactive shareable section of the app for her and I to inventory, and keep track of everything."

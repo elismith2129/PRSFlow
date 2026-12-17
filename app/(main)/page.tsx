@@ -94,7 +94,8 @@ const ROOMS: { venue: string; studio: string; label: string; bookable?: boolean 
   { venue: 'Paramount', studio: 'Studio C', label: 'PRS · C' },
   { venue: 'Paramount', studio: 'Studio E', label: 'PRS · E' },
   { venue: 'Paramount', studio: 'Studio X', label: 'PRS · X' },
-  { venue: 'Paramount', studio: "Nadine's", label: "Nadine's", bookable: false },
+  // Bookable since v1.60.0 — Nadine's is a calendar room now (lib/studios.ts).
+  { venue: 'Paramount', studio: "Nadine's", label: "Nadine's" },
   { venue: 'Ameraycan', studio: 'Studio A', label: 'ARS · A' },
   { venue: 'Ameraycan', studio: 'Studio B', label: 'ARS · B' },
   { venue: 'Encore', studio: 'Studio A', label: 'ERS · A' },
