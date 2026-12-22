@@ -5,6 +5,14 @@ says what's still owed. Add when something is parked, strike when it ships
 (move it to the CHANGELOG), and date every line so stale items are obvious.
 Newest at the top of each group.*
 
+## Add from the phone + holds wait for Save (Dec 21, v1.62.0)
+
+- [ ] **Run the Dec 21 phone test batch** on a real phone and on desktop. Not run against live data. *(Dec 21)*
+- [ ] **Watch the Removed holds tab** in the billing hub. Every new booking that is opened and cancelled is listed there. If it gets noisy, the fix is a small migration (a draft flag + a discard that skips the log); it needs Eli's ruling because it means a never-saved booking is deleted without being kept. *(Dec 21)*
+- [ ] **Eli to rule:** if a phone dies or a tab is force-closed mid-form, the empty hold stays on the calendar. Add a cleanup for never-saved empty holds, or leave it? *(Dec 21)*
+- [ ] **Not built:** + Add on the desktop Day view (desktop still uses double-click on the grid). Say if wanted. *(Dec 21)*
+- [ ] **Known:** while a new booking's form is open, its empty hold shows on the calendar and TV walls. It goes when the form is cancelled. *(Dec 21)*
+
 ## CRM notes follow the booking (Dec 21, v1.61.0)
 
 - [ ] **Run the Dec 21 test batch** on the live app. Nothing here was run against real data. The four cases: one fresh lead pulls silently · two leads show the list · a lead with no account fills the new-client card · no lead behaves as before. *(Dec 21)*

@@ -20,6 +20,32 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 ---
 
+## v1.62.0 — Add a booking from the phone; a hold only exists once it is saved — Dec 21, 2026
+
+**Why.** Eli: "want to be able to add bookings to the cal on the phone." The only way in was a double-click on the desktop grid; the phone's Day list had no add. Then, on the mock: "id make the hold only happen on confirmation. same with the regular desktop." and "if we click to add a calendar event on phone or desktop and then hit cancel, no hold. holds only exist once you hit save. that prevents accidental holds."
+
+**What.**
+- **+ Add on each room of the phone's Day list** (`DayView`, mobile only, hidden for techs). Calls the existing `openNew(location, room, day)`.
+- **Unsaved new bookings are drafts** (phone and desktop, every create path through `createBookingAndOpenWO`: calendar add, double-click, dashboard empty room, Start Booking). The calendar page remembers the id it just created (`woDraftId`) and passes `newDraft` to `WorkOrderPopup`. Until the first successful save:
+  - Cancel, the X, and "Don't book" call `discardDraft()`, which removes the session through `remove_hold(whole)`.
+  - A click-away on desktop removes it if untouched, or asks ("This booking isn't saved yet": Save booking / Don't book / Keep editing) if anything was entered or a client is on it. Before this, a click-away on an untouched new session SAVED it.
+  - Any save (Save, save-in-place for PDF / Complete, a block save) sets `savedOnceRef` and it is an ordinary session from then on.
+
+**Migrations.** None.
+
+**Watch-outs.**
+- **The row still exists while the form is open.** The work order writes to the database in ~50 places as you go (`woIdRef.current`), so true create-on-save would be a rewrite. The empty hold is visible on the calendar and TV walls for as long as the form is open, then goes. Eli was told.
+- **Every discarded draft is logged under the billing hub's Removed holds.** `lib/deleteSession.ts` forbids a client-side delete on `work_orders` / `bookings`, so the draft goes out through `remove_hold` like any hold. This is Claude's call to stay inside that rule with no SQL; if the log gets noisy the fix is a `draft` flag on the work order plus a `discard_draft()` RPC that skips the archive, which needs Eli's ruling because it bends "nothing is deleted without being kept".
+- **A killed tab leaves the draft behind** as an empty hold, as before.
+- **WO numbers skip** when a draft is discarded (the sequence is not rewound).
+- **If `remove_hold` refuses** (a payment was added before cancelling, or the role may not remove holds), the form says so and the session becomes an ordinary hold; the next Close is a normal close. Never for runner mode or a view-only tech.
+- Start Booking from a lead and then Cancel now leaves NO session and the lead stays where it was.
+- Not run against live data (the device shell cannot reach Supabase). `tsc` clean. Test batch `dec-21-2026-phone-add`.
+
+**Files.** `app/(main)/calendar/page.tsx` (`woDraftId`, `canAdd`, `DayView` + Add) · `components/calendar/WorkOrderPopup.tsx` (`newDraft`, `savedOnceRef`, `isDraft`, `discardDraft`, `handleCloseButton`, `handleCancel`, the close dialog) · `docs/design-refs/phone-add-booking-options.html` · `public/sop.html` · `lib/testBatches.ts`.
+
+---
+
 ## v1.61.0 — CRM booking notes follow a session started on the calendar — Dec 21, 2026
 
 **Why.** Eli: "i want to make sure that our booking notes on the CRM make it to the booking notes on the calendar event. sometimes people are not converting leads, they are just moving to the calendar and starting an event." Start Booking from a lead already carried the notes. A session started on the calendar never looked for an open lead: `writeCalendarLead` wrote a second, blank "from calendar" Booked line and the original lead stayed open with the notes on it.

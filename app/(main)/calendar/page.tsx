@@ -12,6 +12,7 @@ import { createWorkOrderForBooking, bookingShouldHaveWorkOrder } from '@/lib/cre
 import { deleteBlock } from '@/lib/deleteSession'
 import { dateRange, toStudioLetter } from '@/lib/time'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import { useUserProfile } from '@/hooks/useUserProfile'
 import { SessionCardBody, CARD_FULL_H, initials, sessionFillClass, fmtCardTime } from '@/components/calendar/SessionCard'
 import { StatusDot, StatusPill } from '@/components/carved'
 import { PageTop } from '@/components/layout/PageTop'
@@ -591,6 +592,8 @@ function DayView({
   setDayViewDate,
   locFilter,
   onOpenEdit,
+  onOpenNew,
+  canAdd = false,
   reloadKey,
   isMobile = false,
 }: {
@@ -598,6 +601,9 @@ function DayView({
   setDayViewDate: (d: Date) => void
   locFilter: string
   onOpenEdit: (b: Booking) => void
+  /** + Add on a room (phone). Opens a new work order for that room on the day shown. */
+  onOpenNew?: (location?: string, studio?: string, date?: string) => void
+  canAdd?: boolean
   reloadKey: number
   isMobile?: boolean
 }) {
@@ -893,10 +899,24 @@ function DayView({
                       rather than a signal — worst on the phone, where the two
                       sit a few pixels apart. Occupancy is carried by the cards. */}
                   {/* Card header */}
-                  <div style={{ padding: '6px 10px', background: 'var(--c-wash)' }}>
+                  <div style={{ padding: '6px 10px', background: 'var(--c-wash)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 34 }}>
                     <span style={{ fontFamily: "'Archivo Black', sans-serif", fontWeight: 400, fontSize: 11, color: 'var(--c-fg-2)', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
                       {loc} {room}
                     </span>
+                    {/* + ADD (Eli, 2026-12-21: "want to be able to add bookings
+                        to the cal on the phone"; mock phone-add-booking-options,
+                        option A). The desktop's way in is a double-click on the
+                        grid, which a touch screen does not have. The room and
+                        the day are already on screen, so it is one tap. Nothing
+                        lands on the calendar unless the work order is saved. */}
+                    {isMobile && canAdd && onOpenNew && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenNew(loc, room, fmt(dayViewDate))}
+                        aria-label={`Add a booking in ${loc} ${room}`}
+                        style={{ fontFamily: 'Inter', fontSize: 10, fontWeight: 800, letterSpacing: '0.04em', background: 'var(--c-wash2)', color: 'var(--c-fg)', border: 'none', borderRadius: 99, padding: '5px 11px', cursor: 'pointer', flexShrink: 0 }}
+                      >+ Add</button>
+                    )}
                   </div>
 
                   {/* Booking blocks */}
@@ -1131,6 +1151,13 @@ function CalendarPageInner() {
   // the WO so it can mark the lead booked once the session is actually saved.
   // Cleared whenever a WO is opened by any other route.
   const [woLeadId, setWoLeadId] = useState<number | null>(null)
+  // The session this page JUST created by opening the work order, not yet
+  // saved (Eli, 2026-12-21: "holds only exist once you hit save"). Handed to
+  // WorkOrderPopup as `newDraft`; backing out of it removes it.
+  const [woDraftId, setWoDraftId] = useState<string | null>(null)
+  // + Add on the phone's Day list — everyone who books; techs stay view-only.
+  const { profile } = useUserProfile()
+  const canAdd = !!profile && profile.role !== 'tech'
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
   const [collapsedRooms, setCollapsedRooms] = useState<Set<string>>(() => new Set())
   const [locFilter, setLocFilter] = useState(() => readParam('loc') || 'All')
@@ -1713,6 +1740,7 @@ function CalendarPageInner() {
     // Opening an existing session — no lead hand-off, and clear any stale one so
     // a previously-opened lead can't be marked booked by an unrelated save.
     setWoLeadId(null)
+    setWoDraftId(null)
     setWoBooking(b)
   }
 
@@ -1804,6 +1832,7 @@ function CalendarPageInner() {
           `OK creates a SECOND session anyway.\nCancel opens the existing one instead.`,
         )
         if (!ok) {
+          setWoDraftId(null) // an existing session, never a draft
           setWoBooking(twin as Booking)
           return
         }
@@ -1825,6 +1854,7 @@ function CalendarPageInner() {
       }
     }
     await load()
+    setWoDraftId(String(inserted.id))
     setWoBooking(inserted as Booking)
   }
 
@@ -2347,6 +2377,8 @@ function CalendarPageInner() {
           setDayViewDate={setDayViewDate}
           locFilter={locFilter}
           onOpenEdit={openEdit}
+          onOpenNew={openNew}
+          canAdd={canAdd}
           reloadKey={reloadKey}
           isMobile={isMobile}
         />
@@ -2527,7 +2559,8 @@ function CalendarPageInner() {
         <WorkOrderPopup
           booking={woBooking}
           leadId={woLeadId}
-          onClose={() => { setWoBooking(null); setWoLeadId(null); loadRef.current(); setReloadKey(k => k + 1) }}
+          newDraft={!!woDraftId && String(woBooking.id) === woDraftId}
+          onClose={() => { setWoBooking(null); setWoLeadId(null); setWoDraftId(null); loadRef.current(); setReloadKey(k => k + 1) }}
           onSaved={() => { loadRef.current(); setReloadKey(k => k + 1) }}
           onDelete={() => deleteSessionFromWO(woBooking)}
         />

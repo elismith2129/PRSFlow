@@ -31,7 +31,7 @@ import { allocateBundleShares, bundleReadout, bundleOt, proRataShares, BLANKET_C
 import { fetchRoomRates, dayRateFor, hourlyFromDay, type RoomRate } from '@/lib/roomRates'
 import { WoHistoryModal } from '@/components/calendar/WoHistoryModal'
 import { RemoveHoldModal, type HoldDay } from '@/components/calendar/RemoveHoldModal'
-import { removeHold } from '@/lib/deleteSession'
+import { removeHold, deleteBlock } from '@/lib/deleteSession'
 import { woAuditView, diffWoForSave, buildWoSnapshot, logWoActivity } from '@/lib/woActivity'
 import { fetchOpenLeadsForClient, isClearMatch, mergeLeadNotes, leadShortDate, type OpenLead } from '@/lib/leadPull'
 import { LeadPickModal } from '@/components/calendar/LeadPickModal'
@@ -678,6 +678,7 @@ export function WorkOrderPopup({
   onDelete,
   onDirtyChange,
   leadId,
+  newDraft = false,
   inline,
   mode = 'admin',
   runnerStudio,
@@ -700,6 +701,17 @@ export function WorkOrderPopup({
   // is marked booked once the session is actually SAVED — not when the WO opens —
   // so backing out of a Work Order leaves the lead in the pipeline.
   leadId?: number | null
+  /**
+   * A HOLD ONLY EXISTS ONCE YOU HIT SAVE (Eli, 2026-12-21: "if we click to add
+   * a calendar event on phone or desktop and then hit cancel, no hold. holds
+   * only exist once you hit save. that prevents accidental holds.")
+   * True when the host created this session by opening this form (calendar
+   * add, dashboard empty room, Start Booking) and nobody has saved it yet.
+   * The row has to exist for the form to work — it writes as you go — so the
+   * rule is kept the other way round: backing out of an unsaved one removes
+   * it (see discardDraft). Save, in any form, ends the draft.
+   */
+  newDraft?: boolean
   inline?: boolean
   /**
    * RUNNER MODE (spec §15, Eli 2026-08-14/15): the runner work order IS this
@@ -3782,6 +3794,13 @@ export function WorkOrderPopup({
   // of the pull so changing the client can take them back out untouched.
   // `viaLead` = picked straight from the search's "Leads · no account yet".
   const [pulledLead, setPulledLead] = useState<{ id: number; created_at: string; viaLead: boolean; before: string; after: string } | null>(null)
+  // UNSAVED NEW BOOKING (2026-12-21, see the `newDraft` prop). A ref, because
+  // a save-in-place (PDF export, Complete) must end the draft at once.
+  const savedOnceRef = useRef(false)
+  const discardingRef = useRef(false)
+  // Never for a runner or a view-only tech: neither may remove a hold, so
+  // their Close must stay a plain close.
+  const isDraft = () => newDraft && !savedOnceRef.current && mode !== 'runner' && !readOnly
   const [leadPick, setLeadPick] = useState<OpenLead[] | null>(null)
   const leadLookupSeq = useRef(0)
 
@@ -3854,7 +3873,7 @@ export function WorkOrderPopup({
       }
     }
     // Tour/Tech/Open-Hours → save as a simple block, skip the WO body + projection.
-    if (BLOCK_STATUSES.includes(wo.session_status)) { await handleBlockSave(); return true }
+    if (BLOCK_STATUSES.includes(wo.session_status)) { savedOnceRef.current = true; await handleBlockSave(); return true }
     if (!woIdRef.current) {
       // A legacy WO-less block whose status was flipped to a real session:
       // create its WO now (atomic RPC), then fall through to the normal save.
@@ -4202,6 +4221,7 @@ export function WorkOrderPopup({
     bundlesDirtyRef.current = false
     deletedBundleIdsRef.current = []
     setSaving(false)
+    savedOnceRef.current = true // it is a real hold / session now, never a draft again
     onSaved?.()
     if (close) onClose()
     return true
@@ -4252,7 +4272,57 @@ export function WorkOrderPopup({
    * to protect the rare one, and a dialogue people see fifty times a week is a
    * dialogue they dismiss without reading. So: nothing changed, it just closes.
    */
+  /**
+   * BACKING OUT OF AN UNSAVED NEW BOOKING REMOVES IT (Eli, 2026-12-21).
+   * Goes through remove_hold() like every other hold removal — lib/deleteSession
+   * forbids a client-side delete on work_orders / bookings — so it is kept in
+   * the billing hub's Removed holds log like any other. The dates are read
+   * from the database first because remove_hold refuses a list that does not
+   * match what the hold has now. If it cannot be removed the form stays open,
+   * says why, and is an ordinary hold from then on; nothing happens silently.
+   */
+  async function discardDraft(): Promise<void> {
+    if (discardingRef.current) return
+    discardingRef.current = true
+    try {
+      const woId = woIdRef.current
+      if (!woId) {
+        // No work order was ever made for it: only the calendar card exists.
+        if (booking.id && !(await deleteBlock(booking))) return
+        toast('Not booked. Nothing was added to the calendar.')
+        onSaved?.(); onClose()
+        return
+      }
+      refreshGenRef.current += 1
+      const { data: rows, error: readErr } = await supabase.from('studio_time_rows').select('date').eq('work_order_id', woId)
+      if (!dbResult('Reading the unsaved booking', readErr)) return
+      const dates = Array.from(new Set(((rows ?? []) as { date: string | null }[]).map(r => String(r.date ?? '')).filter(Boolean)))
+      const res = await removeHold(woId, dates, true)
+      refreshGenRef.current += 1
+      if (!res.ok) {
+        // Could not take it back off (a payment was added, a role that may not
+        // remove holds…). Say so, and stop treating it as a draft so the next
+        // Close is an ordinary one — nobody gets trapped in the form.
+        savedOnceRef.current = true
+        toast(`This unsaved booking could not be removed (${res.reason ?? 'unknown error'}). It is on the calendar as a hold.`)
+        return
+      }
+      toast('Not booked. Nothing was added to the calendar.')
+      onSaved?.()
+      onClose()
+    } finally {
+      discardingRef.current = false
+    }
+  }
+
   function handleCloseButton() {
+    // An unsaved new booking never saves itself on a click-away (2026-12-21).
+    // Untouched, it just goes. With something typed, the question is asked.
+    if (isDraft()) {
+      if (isDirty() || !!wo?.client_id) { setConfirmClose(true); return }
+      discardDraft()
+      return
+    }
     if (isDirty()) { setConfirmClose(true); return }
     handleClose()
   }
@@ -4278,6 +4348,8 @@ export function WorkOrderPopup({
   })
 
   async function handleCancel() {
+    // Cancel / X / "Don't book" on a new booking nobody saved: no hold at all.
+    if (isDraft()) { await discardDraft(); return }
     const originalIds = new Set(originalStRowsRef.current.map(r => r.id))
     const added = stRows.filter(r => !originalIds.has(r.id))
     if (added.length) {
@@ -5713,12 +5785,14 @@ export function WorkOrderPopup({
             <div style={{ position: 'fixed', inset: 0, zIndex: 10005, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}
                  onClick={() => setConfirmClose(false)}>
               <div className="c-panel" style={{ maxWidth: 380, width: '100%' }} onClick={e => e.stopPropagation()}>
-                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>You&apos;ve made changes</div>
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>{isDraft() ? 'This booking isn’t saved yet' : 'You’ve made changes'}</div>
                 <div style={{ fontSize: 11.5, opacity: 0.6, marginBottom: 14, lineHeight: 1.5 }}>
-                  Save them to this work order, or throw them away and leave it as it was?
+                  {isDraft()
+                    ? 'Save it to put it on the calendar, or close without booking anything?'
+                    : 'Save them to this work order, or throw them away and leave it as it was?'}
                 </div>
-                <button className="c-bact c-bblock" onClick={() => { setConfirmClose(false); handleClose() }}>Save and close</button>
-                <button className="c-bact c-bblock" onClick={() => { setConfirmClose(false); handleCancel() }}>Discard my changes</button>
+                <button className="c-bact c-bblock" onClick={() => { setConfirmClose(false); handleClose() }}>{isDraft() ? 'Save booking' : 'Save and close'}</button>
+                <button className="c-bact c-bblock" onClick={() => { setConfirmClose(false); handleCancel() }}>{isDraft() ? 'Don’t book' : 'Discard my changes'}</button>
                 <button className="c-bact c-bmuted c-bblock" onClick={() => setConfirmClose(false)}>Keep editing</button>
               </div>
             </div>

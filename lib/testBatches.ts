@@ -55,6 +55,61 @@ export type TestBatch = {
 
 export const TEST_BATCHES: TestBatch[] = [
   {
+    id: 'dec-21-2026-phone-add',
+    title: 'Add from the phone, and holds wait for Save',
+    version: 'v1.62.0',
+    date: 'Dec 21, 2026',
+    intro:
+      "The phone calendar has + Add on every room, and a new booking only stays if you press Save. Use a test client and remove any hold you save.",
+    items: [
+      {
+        id: 'v162-add-button', area: 'Calendar', device: 'phone',
+        what: 'Every room on the phone has + Add',
+        how: "Open the calendar on your phone. In the day list, each room's header has a + Add button on the right.",
+      },
+      {
+        id: 'v162-add-opens', area: 'Calendar', device: 'phone',
+        what: '+ Add opens a work order for that room and day',
+        how: "Pick a day, tap + Add on a room. The work order opens with that room and that day already on it.",
+      },
+      {
+        id: 'v162-phone-cancel', area: 'Calendar', device: 'phone',
+        what: 'Cancel on the phone leaves no hold',
+        how: "Tap + Add, then Cancel without typing anything. It says 'Not booked'. The room is still empty for that day.",
+      },
+      {
+        id: 'v162-phone-save', area: 'Calendar', device: 'phone',
+        what: 'Save on the phone puts the hold on the calendar',
+        how: "Tap + Add, pick a test client, set times, press Save. The hold shows in that room. Reload: still there.",
+      },
+      {
+        id: 'v162-desk-cancel', area: 'Calendar',
+        what: 'Cancel on the computer leaves no hold',
+        how: "Double-click an empty day on the grid. When the work order opens, press Cancel. Nothing is left on that day.",
+      },
+      {
+        id: 'v162-desk-clickaway', area: 'Calendar',
+        what: 'Clicking away asks before it throws anything out',
+        how: "Double-click an empty day, pick a client, then click outside the work order. It asks: Save booking, Don't book, or Keep editing. Choose Don't book: nothing is left on the calendar.",
+      },
+      {
+        id: 'v162-existing', area: 'Calendar',
+        what: 'An existing session closes the way it always did',
+        how: "Open a session that was already saved and press Cancel. It is still on the calendar, unchanged.",
+      },
+      {
+        id: 'v162-lead-cancel', area: 'CRM',
+        what: 'Start Booking then Cancel leaves the lead alone',
+        how: "On a test lead press Start Booking, then Cancel the work order. No session is on the calendar and the lead has the same status as before.",
+      },
+      {
+        id: 'v162-removed-log', area: 'Billing',
+        what: 'A cancelled new booking is listed under Removed holds',
+        how: "After one of the cancels above, open the billing hub and the Removed holds tab. The cancelled one is listed there.",
+      },
+    ],
+  },
+  {
     id: 'dec-21-2026-lead-pull',
     title: 'CRM notes follow the booking',
     version: 'v1.61.0',

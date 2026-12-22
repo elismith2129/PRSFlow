@@ -381,6 +381,28 @@ See the "Security hardening" Decisions Log subsection for what shipped. Original
 
 ## 4. Session Notes
 
+### December 21, 2026 (later) — A way in from the phone, and holds that wait for Save (v1.62.0)
+
+Eli: "second build: want to be able to add bookings to the cal on the phone."
+
+**What was missing.** Only the way in. The calendar's one create path is `onDoubleClick` on a grid cell; "+ New Booking" was removed Aug 24 ("not needed"). A phone opens on the Day list, which had no add, and touch has no double-click. The work order was already phone-ready.
+
+**The mock** (`phone-add-booking-options.html`): A, "+ Add" on every room of the Day list (one tap, room and day already known); B, one floating + and a room sheet (two taps). Eli: "i like the add button." A.
+
+**The bigger ruling came from a footnote.** The mock noted that a tap creates the hold at once, as the double-click always has, and offered to make an untouched new hold delete itself. Eli: "id make the hold only happen on confirmation. same with the regular desktop. you know?" Claude asked whether "confirmation" meant pressing Save or the Confirmed status. Eli: "if we click to add a calendar event on phone or desktop and then hit cancel, no hold. holds only exist once you hit save. that prevents accidental holds."
+
+**How it was built, and why not the obvious way.** The obvious way is to not create the row until Save. The work order cannot do that: it writes as you go in about fifty places and needs its id from the first second. So the row is still created on open, the page remembers it as a draft, and backing out removes it. Same result on the calendar; the differences (visible while open, a killed tab leaves it, WO numbers skip) were put to Eli before building.
+
+**Rejected / not done.** B. A truly invisible draft (every reader of `bookings` would need to learn to ignore it). A client-side delete of the draft (forbidden by lib/deleteSession since WO-1240). A sweep of orphaned empty holds (would remove something silently; needs Eli).
+
+**Claude's own calls, flagged.**
+- Discarding goes through `remove_hold`, so each one lands in Removed holds. Inside the existing rule, no SQL. Possible noise; on the TODO.
+- A desktop click-away used to SAVE an untouched new session. It now removes it if untouched and asks if anything was entered. Cancel and X never ask, matching how they already discard edits.
+- + Add is phone-only. Desktop Day view did not get one; nobody asked.
+- Techs do not see + Add.
+
+**Not verified.** No live run. Typecheck clean. Dec 21 phone test batch and TODO.
+
 ### December 21, 2026 — The notes follow the booking (v1.61.0)
 
 Eli: "i want to make sure that our booking notes on the CRM make it to the booking notes on the calendar event. sometimes people are not converting leads, they are just moving to the calendar and starting an event ... maybe as you start a calendar event it gives you an option 'match to current lead?' and then it will auto make the lead booked and auto populate the info."

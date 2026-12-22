@@ -680,6 +680,20 @@ const PETTY_STEPS=[
 // to whoever built it, it doesn't belong here.
 const VERSIONS=[
   {
+    ver:'v1.62.0', date:'Dec 21, 2026',
+    headline:'Add a booking from your phone. Nothing is booked until you press Save.',
+    desc:'The phone calendar has an Add button on every room, and a new booking only goes on the calendar when it is saved.',
+    changes:[
+      'On the phone, each room in the calendar\'s day list has <b>+ Add</b>. Tap it and the work order opens with that room and day filled in.',
+      'A new booking is not on the calendar until you press <b>Save</b>. This is the same on the phone and on the computer.',
+      'Press <b>Cancel</b> or the X on a new booking and nothing is added. No hold is left behind.',
+      'If you click away from a new booking after typing in it, you are asked: Save booking, Don\'t book, or Keep editing.',
+      'Started a booking from a lead and changed your mind? Cancel it. The lead stays where it was.',
+    ],
+    affects:'Everyone who books. Always press Save. Closing a new booking without saving no longer keeps it.',
+    dev:['DayView + Add (mobile) calls openNew. calendar/page.tsx tracks woDraftId and passes newDraft to WorkOrderPopup; discardDraft removes an unsaved one through remove_hold, so it is listed under Removed holds. No migration.'],
+  },
+  {
     ver:'v1.61.0', date:'Dec 21, 2026',
     headline:'Booking notes come with the client.',
     desc:'Start a session on the calendar and the notes from the CRM lead fill in by themselves. No retyping.',

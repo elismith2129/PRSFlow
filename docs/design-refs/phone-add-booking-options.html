@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRSFlo — Add a booking from the phone</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- ADD A BOOKING FROM THE PHONE (Eli, 2026-12-21).
+     "want to be able to add bookings to the cal on the phone."
+     Found in the code: the only way to start a session on the calendar is a DOUBLE-CLICK on an
+     empty cell of the grid (calendar/page.tsx, onDoubleClick -> openNew). The "+ New Booking"
+     button was removed 2026-08-24 ("not needed"). A phone opens on the Day view (rooms as a
+     list), which has no add at all, and a double-click does not exist on a touch screen. The
+     work order itself already works on a phone, so this is only about the way in.
+     openNew(location, studio, date) already exists and does the create.
+     Ruling (Eli, 2026-12-21): A. "i like the add button."
+     And from the "Worth knowing" note: "id make the hold only happen on confirmation. same with
+     the regular desktop." / "if we click to add a calendar event on phone or desktop and then
+     hit cancel, no hold. holds only exist once you hit save. that prevents accidental holds."
+     Built as v1.62.0. The third phone here is a sketch; the real work order was not restyled. -->
+<style>
+:root{--c-bg:#0b0a09;--c-fg:#f2efe7;--c-wash:rgba(242,239,231,.06);--c-wash2:rgba(242,239,231,.12);--c-chip-ink:#1c2626;
+  --c-st-hot:#ff5a4d;--c-st-warm:#ffa94d;--c-st-booked:#43dfae;--c-st-cold:#7fb2ff;--c-fg-2:rgba(242,239,231,.72);--c-fg-3:rgba(242,239,231,.45);
+  --c-srf:#151412;--c-softsh:0 2px 5px rgba(0,0,0,.25),0 8px 22px rgba(0,0,0,.22)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--c-bg);color:var(--c-fg);font-family:Inter,-apple-system,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;padding:24px 16px 80px;max-width:1180px;margin:0 auto}
+h1{font-family:'Archivo Black',sans-serif;font-size:20px;font-weight:400}
+.lede{font-size:13px;color:var(--c-fg-2);margin:4px 0 22px;max-width:820px}
+.lede b{color:var(--c-fg)}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:start}
+.col h2{font-family:'Archivo Black',sans-serif;font-size:15px;font-weight:400;display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:26px}
+.pick{font:800 9.5px Inter;letter-spacing:.08em;text-transform:uppercase;background:var(--c-st-booked);color:var(--c-chip-ink);border-radius:99px;padding:4px 10px}
+.why{font-size:12.5px;color:var(--c-fg-2);margin:4px 0 12px;height:96px;overflow:hidden}
+.why b{color:var(--c-fg)}
+/* the phone */
+.phone{width:100%;max-width:340px;height:640px;margin:0 auto;background:var(--c-srf);border-radius:30px;box-shadow:var(--c-softsh),0 0 0 1px var(--c-wash2);padding:14px 12px 0;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 10px}
+.top b{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:15px}
+.top span{font-size:11.5px;color:var(--c-fg-2);text-decoration:underline;text-decoration-color:var(--c-fg-3);text-underline-offset:3px}
+.month{background:var(--c-wash);border-radius:12px;padding:8px 10px;margin-bottom:10px}
+.month .m{display:flex;justify-content:space-between;font-family:'Archivo Black',sans-serif;font-size:12px;margin-bottom:6px}
+.month .m i{font-style:normal;color:var(--c-fg-2)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font:500 10.5px 'DM Mono',monospace;color:var(--c-fg-2);row-gap:3px}
+.days span{padding:3px 0;border-radius:6px}
+.days .on{background:var(--c-fg);color:var(--c-bg);font-weight:600}
+.list{flex:1;overflow:hidden;display:flex;flex-direction:column;gap:8px}
+.room{background:var(--c-bg);border-radius:8px;overflow:hidden}
+.rh{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:var(--c-wash);height:32px}
+.rh span{font-family:'Archivo Black',sans-serif;font-size:11px;color:var(--c-fg-2);letter-spacing:.04em;text-transform:uppercase}
+.add{font:800 10px Inter;letter-spacing:.04em;background:var(--c-wash2);color:var(--c-fg);border-radius:99px;padding:4px 10px}
+.add.lit{background:var(--c-fg);color:var(--c-bg)}
+.ev{margin:6px;border-radius:7px;padding:7px 9px;background:var(--c-st-booked);color:var(--c-chip-ink);font-size:12px;height:48px}
+.ev b{display:block;font-weight:800}
+.ev small{font:500 10px 'DM Mono',monospace}
+.ev.hold{background:none;color:var(--c-fg);box-shadow:inset 0 0 0 1.5px var(--c-st-warm)}
+.empty{height:10px}
+.fab{position:absolute;right:16px;bottom:18px;font:800 12px Inter;background:var(--c-fg);color:var(--c-bg);border-radius:99px;padding:12px 16px;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--c-srf);border-radius:18px 18px 0 0;padding:12px 14px 16px;box-shadow:0 -8px 24px rgba(0,0,0,.5)}
+.sheet h3{font:700 13px Inter;margin-bottom:2px}
+.sheet p{font:500 10.5px 'DM Mono',monospace;color:var(--c-fg-3);margin-bottom:8px}
+.sheet .g{font:800 9px Inter;letter-spacing:.1em;text-transform:uppercase;color:var(--c-fg-3);margin:8px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font:700 11.5px Inter;background:var(--c-wash2);border-radius:8px;padding:7px 11px}
+.chips span.busy{color:var(--c-fg-3);background:var(--c-wash)}
+/* work order frame */
+.wo .bar{background:var(--c-st-warm);color:var(--c-chip-ink);font:800 10px Inter;letter-spacing:.08em;text-transform:uppercase;border-radius:8px;padding:6px 10px;margin-bottom:8px;display:flex;justify-content:space-between}
+.f{background:var(--c-wash);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.f .k{font:400 9px 'Archivo Black',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--c-fg-3);margin-bottom:3px}
+.f .v{font-size:13px;font-weight:700}
+.f .v span{font-weight:400;color:var(--c-fg-2)}
+.f .in{background:var(--c-wash2);border-radius:8px;padding:8px 10px;font-size:12.5px;color:var(--c-fg-3)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.save{margin-top:auto;margin-bottom:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.save b{font:800 11px Inter;text-align:center;border-radius:99px;padding:11px 0;background:var(--c-wash2)}
+.save b.go{background:var(--c-fg);color:var(--c-bg)}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
+.note{background:var(--c-srf);box-shadow:var(--c-softsh);border-radius:14px;padding:14px 16px;font-size:12.5px}
+.note .k{font:800 10px Inter;letter-spacing:.1em;text-transform:uppercase;color:var(--c-fg-3);margin-bottom:8px}
+.note li{margin:0 0 6px 16px;color:var(--c-fg-2)}
+.note li b{color:var(--c-fg)}
+@media(max-width:980px){.row,.notes{grid-template-columns:1fr}.why{height:auto}}
+</style>
+</head>
+<body>
+
+<h1>Add a booking from the phone</h1>
+<p class="lede">Today the only way to start a session on the calendar is a <b>double-click on an empty cell</b> of the desktop grid. A phone opens on the Day list, which has no add at all. The work order already works on a phone, so this is only about the way in.</p>
+
+<div class="row">
+
+  <!-- A -->
+  <div class="col">
+    <h2>A · Add on each room <span class="pick">Recommended</span></h2>
+    <p class="why">Every room in the Day list gets an <b>+ Add</b>. The day and the room are already on the screen, so it is <b>one tap</b> and nothing to pick. Busy rooms keep it too, for a second session that day.</p>
+    <div class="phone">
+      <div class="top"><b>Calendar</b><span>Tue, Dec 23</span></div>
+      <div class="month">
+        <div class="m"><i>‹</i>December 2026<i>›</i></div>
+        <div class="days"><span>20</span><span>21</span><span>22</span><span class="on">23</span><span>24</span><span>25</span><span>26</span></div>
+      </div>
+      <div class="list">
+        <div class="room"><div class="rh"><span>Paramount A</span><b class="add">+ Add</b></div><div class="ev"><b>Northline · Kova</b><small>12:00 PM – 12:00 AM</small></div></div>
+        <div class="room"><div class="rh"><span>Paramount B</span><b class="add">+ Add</b></div><div class="empty"></div></div>
+        <div class="room"><div class="rh"><span>Paramount C</span><b class="add lit">+ Add</b></div><div class="empty"></div></div>
+        <div class="room"><div class="rh"><span>Paramount D</span><b class="add">+ Add</b></div><div class="ev hold"><b>Marcus Hale · hold</b><small>6:00 PM – 12:00 AM</small></div></div>
+        <div class="room"><div class="rh"><span>Paramount E</span><b class="add">+ Add</b></div><div class="empty"></div></div>
+        <div class="room"><div class="rh"><span>Studio X</span><b class="add">+ Add</b></div><div class="empty"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- B -->
+  <div class="col">
+    <h2>B · One + button</h2>
+    <p class="why">One button floats in the corner. Tap it, then pick the room from a sheet. The list stays as clean as it is now, but it is <b>two taps</b> and a list of every room to read each time.</p>
+    <div class="phone">
+      <div class="top"><b>Calendar</b><span>Tue, Dec 23</span></div>
+      <div class="month">
+        <div class="m"><i>‹</i>December 2026<i>›</i></div>
+        <div class="days"><span>20</span><span>21</span><span>22</span><span class="on">23</span><span>24</span><span>25</span><span>26</span></div>
+      </div>
+      <div class="list">
+        <div class="room"><div class="rh"><span>Paramount A</span></div><div class="ev"><b>Northline · Kova</b><small>12:00 PM – 12:00 AM</small></div></div>
+        <div class="room"><div class="rh"><span>Paramount B</span></div><div class="empty"></div></div>
+        <div class="room"><div class="rh"><span>Paramount C</span></div><div class="empty"></div></div>
+        <div class="room"><div class="rh"><span>Paramount D</span></div><div class="ev hold"><b>Marcus Hale · hold</b><small>6:00 PM – 12:00 AM</small></div></div>
+      </div>
+      <div class="dim"></div>
+      <div class="sheet">
+        <h3>New booking. Which room?</h3>
+        <p>Tue, Dec 23</p>
+        <div class="g">Paramount</div>
+        <div class="chips"><span class="busy">A · booked</span><span>B</span><span>C</span><span class="busy">D · hold</span><span>E</span><span>X</span><span>Nadine's</span></div>
+        <div class="g">Ameraycan</div>
+        <div class="chips"><span>A</span><span>B</span><span>C</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AFTER -->
+  <div class="col">
+    <h2>After the tap · same for both</h2>
+    <p class="why">The work order opens with the <b>room and day filled in</b>, as a hold. From here it is the screen staff already know: pick the client, set the times, save. Today's CRM notes pull works here too.</p>
+    <div class="phone wo">
+      <div class="top"><b>WO-1533</b><span>Close</span></div>
+      <div class="bar"><span>Hold</span><span>Recording</span></div>
+      <div class="f"><div class="k">Client</div><div class="in">Search client name…</div></div>
+      <div class="two">
+        <div class="f"><div class="k">Room</div><div class="v">PRS C</div></div>
+        <div class="f"><div class="k">Day</div><div class="v">Tue, Dec 23</div></div>
+      </div>
+      <div class="two">
+        <div class="f"><div class="k">From</div><div class="in">—</div></div>
+        <div class="f"><div class="k">To</div><div class="in">—</div></div>
+      </div>
+      <div class="f"><div class="k">Booking notes · internal</div><div class="in" style="height:70px">Ops notes about the booking…</div></div>
+      <div class="save"><b>Cancel</b><b class="go">Save</b></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="notes">
+  <div class="note">
+    <div class="k">Worth knowing</div>
+    <ul>
+      <li><b>A tap makes the hold straight away.</b> That is how the desktop double-click works too: the session exists as an empty hold the moment it opens. On a phone a stray tap is easier than a stray double-click, so a mis-tap leaves an empty hold on the calendar until someone removes it. If that worries you, I can make an untouched new hold delete itself when it is closed without a client.</li>
+      <li><b>Who sees + Add:</b> everyone who can book on desktop. Techs stay view-only, as they are now.</li>
+      <li>The phone's grid view stays view-only. Its cells are too small to tap accurately.</li>
+    </ul>
+  </div>
+  <div class="note">
+    <div class="k">Does not change</div>
+    <ul>
+      <li>Desktop is untouched. Double-click still starts a booking there.</li>
+      <li>Tapping an existing session still opens it.</li>
+      <li>Start Booking from the CRM and the dashboard's empty-room cards work as they do now.</li>
+      <li>No new page and nothing new on the rail.</li>
+    </ul>
+  </div>
+</div>
+
+</body>
+</html>
