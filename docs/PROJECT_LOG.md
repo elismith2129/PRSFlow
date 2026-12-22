@@ -381,6 +381,30 @@ See the "Security hardening" Decisions Log subsection for what shipped. Original
 
 ## 4. Session Notes
 
+### December 21, 2026 — The notes follow the booking (v1.61.0)
+
+Eli: "i want to make sure that our booking notes on the CRM make it to the booking notes on the calendar event. sometimes people are not converting leads, they are just moving to the calendar and starting an event ... maybe as you start a calendar event it gives you an option 'match to current lead?' and then it will auto make the lead booked and auto populate the info."
+
+**What was already there.** More than either of us assumed. Start Booking carries the notes and books the lead. A calendar-started session with no lead writes its own Booked line (Sep 18 / Nov 17). The one hole: a calendar-started session whose client ALREADY had an open lead. Nothing looked for it, so the CRM got a blank duplicate and the notes stayed on the original.
+
+**How the design got smaller.** Claude's first pass was a suggest-a-match prompt, an undo line, phone/name fuzzy matching and a nightly "looks unlinked" check. Eli's answers, in order:
+- "link not important. calendar events are only created when sessions are confirmed so at that point they leave the CRM." So: copy once, no sync.
+- "over all i dont want this to be work for them. our previous calendar had no notes or entries so no ones remembering. i just want to build the habit of putting notes in our bookings."
+- "how about we simplify and it just pulls the notes if its not a client account yet. and pulls client account if its already there?" That became the two cases, both through the client box staff already use.
+- Claude proposed taking the newest lead when a client has several. Eli: "yes we should have the list tho." The list stays; it never guesses.
+- On the mock (A just pulls / B asks first): "sure like it" (A). Then: "i think we should have dates or a little more info in the picker since we get a lot of repeat clients. this should be a very small step." Rows now lead with the date asked for, room, length and rate. Then "ok lets build to main."
+
+**Rejected.** B (ask first): the people skipping Start Booking are the people who would skip a prompt. A live link between the two notes boxes. Name-guess matching. The nightly unlinked check. An undo line (changing the client already takes the notes back out).
+
+**Claude's own calls, flagged.**
+- `isClearMatch`: a lone lead only pulls silently if it asks for a day on the session, or is under 30 days old by creation or last contact, and its artist does not contradict the session's. Otherwise the list shows with one row. Reason: repeat clients carry old Cold leads, and silently flipping a March lead to Booked in December would corrupt the CRM numbers Eli reads. 30 days is the CRM's own line between the pipeline and the follow-up list.
+- Notes never overwrite; the lead's go underneath what is typed. Eli was told and did not object.
+- The list has no click-away and a "None of these" row.
+- One `system` line on the lead's activity so the CRM says where the booking came from.
+- The pulled lead gets `work_order_id` even when it is already Hot. The existing hold write skips Hot leads, which would have left it looking unclaimed.
+
+**Not verified.** No live-data run; the device shell has no route to Supabase. Typecheck clean, helper assertions pass, list server-rendered once. The four cases are in the Dec 21 test batch and on the TODO.
+
 ### December 16, 2026 — Nadine's goes on the calendar and gets a wall (v1.60.0)
 
 Eli: "i need to make a cal for nadines. just like our other tv displays. also need it on the cal (we have its on the dashboard)."

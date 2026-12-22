@@ -20,6 +20,34 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 ---
 
+## v1.61.0 — CRM booking notes follow a session started on the calendar — Dec 21, 2026
+
+**Why.** Eli: "i want to make sure that our booking notes on the CRM make it to the booking notes on the calendar event. sometimes people are not converting leads, they are just moving to the calendar and starting an event." Start Booking from a lead already carried the notes. A session started on the calendar never looked for an open lead: `writeCalendarLead` wrote a second, blank "from calendar" Booked line and the original lead stayed open with the notes on it.
+
+**What.** When a client is picked on a session that has no lead behind it, the work order looks for that client's open leads (Uncontacted / Hot / Warm / Cold, `work_order_id` null).
+
+- **One lead, clearly this booking:** its `notes` are copied into Booking Notes (underneath anything already typed), a green "From CRM lead · Dec 18" tag shows beside the label, and the save books THAT lead instead of writing a new one.
+- **More than one, or one that is not clearly this booking:** a one-tap list (`LeadPickModal`), each row showing the date asked for, room, length, rate, who took it, last contact and a line of notes. The lead asking for the day being booked is first and marked. "None of these" = a new booking, today's behaviour.
+- **Lead with no client account yet:** the client search also lists these ("Leads · no account yet"). Picking one opens the existing new-client card pre-filled from the lead and pulls the notes. Saving the card writes `leads.client_id` and `clients.source_lead_id`.
+- Client rows in the search wear an "Open lead · for Dec 23" chip.
+- On save the pulled lead gets `work_order_id` whatever its heat, plus one `lead_activity` line (type `system`).
+
+**Migrations.** None. `work_orders.lead_id` and `leads.work_order_id` exist since `20260918120000_wo_lead_link.sql`.
+
+**Watch-outs.**
+- **Copy once, no sync.** Eli ruled a live link "not important". After the pull the two notes boxes are separate.
+- **`isClearMatch` (lib/leadPull.ts) is Claude's rule, not Eli's.** A lone lead is pulled silently only if it asks for a day on the session, or it was created / last contacted within `FRESH_LEAD_DAYS` (30), and its artist does not contradict the session's. Otherwise the list shows even for one lead. This is so a single Cold lead from months ago is never flipped to Booked without anyone seeing it. Awaiting Eli's ruling (TODO).
+- **The lookup fires only from a client pick in the open work order** (`handleClientChange`), never on load, so opening an old work order pulls nothing. Off when `leadId` (Start Booking) or `wo.lead_id` is set, and in runner mode.
+- **Changing or clearing the client lets the lead go** and takes the pulled notes back out only if the box still holds exactly what the pull left there.
+- **Known gap:** a lead that has no `client_id` but belongs to someone who does have an account is only found if staff pick the lead row, not the client row. The new-client card's "Looks like…" check then lands it on the existing client.
+- **`lead_id` is still not in the WO save payload.** The link is written by `handleClose`'s own lead block, as before.
+- The pick list has no click-away. A stray backdrop tap must not answer "None of these", which writes a second CRM line.
+- Not tested against live data. The device shell cannot reach Supabase. `tsc` clean; the pure helpers were checked with 13 assertions and the list was server-rendered once. Test batch `dec-21-2026-lead-pull`.
+
+**Files.** `lib/leadPull.ts` (new) · `components/calendar/LeadPickModal.tsx` (new) · `components/calendar/WorkOrderPopup.tsx` (`pulledLead`, `leadPick`, `applyLeadPull`, `dropLeadPull`, `lookupLeadsFor`, `handleClientChange`, `handleClose`) · `components/shared/ClientPanel.tsx` (`leadSearch`, `onLeadPick`, `pickLead`, `tieLeadToClient`) · `docs/design-refs/calendar-lead-notes-options.html` · `public/sop.html` · `lib/testBatches.ts`.
+
+---
+
 ## v1.60.0 — Nadine's is a calendar room and has a TV wall — Dec 16, 2026
 
 **Why.** Eli: "i need to make a cal for nadines. just like our other tv displays. also need it on the cal (we have it on the dashboard)." Nadine's was a display-only card on the dashboard since the §14 ruling ("no data model for it"). The data model it needed was one entry in the room list.

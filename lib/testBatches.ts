@@ -55,6 +55,56 @@ export type TestBatch = {
 
 export const TEST_BATCHES: TestBatch[] = [
   {
+    id: 'dec-21-2026-lead-pull',
+    title: 'CRM notes follow the booking',
+    version: 'v1.61.0',
+    date: 'Dec 21, 2026',
+    intro:
+      "Start a session on the calendar and the client's open CRM lead comes with it. These save for real: use a test client and test leads, and delete the holds after.",
+    items: [
+      {
+        id: 'v161-one-lead', area: 'Calendar',
+        what: 'One open lead pulls its notes without asking',
+        how: "In the CRM, make a lead for a test client that has an account, with something in Booking Notes. On the calendar, start a new session and pick that client. Booking Notes fill in and a green 'From CRM lead' tag shows.",
+      },
+      {
+        id: 'v161-one-line', area: 'CRM',
+        what: 'The lead is booked, with no second line',
+        how: "Confirm and save that session. In the CRM the same lead is now Booked, its notes are still there, and there is no extra 'from calendar' line for that client.",
+      },
+      {
+        id: 'v161-list', area: 'Calendar',
+        what: 'Two open leads show the list',
+        how: "Give the test client two open leads with different dates. Start a session on one of those dates and pick the client. A list shows both, the matching date first and marked. Tap one: its notes fill in.",
+      },
+      {
+        id: 'v161-none', area: 'Calendar',
+        what: "'None of these' leaves it a new booking",
+        how: "Same setup, tap None of these. Booking Notes stay empty. Save as confirmed: the CRM gets its own Booked line and both leads stay as they were.",
+      },
+      {
+        id: 'v161-no-account', area: 'Calendar',
+        what: 'A lead with no account fills the new-client card',
+        how: "Make a lead for a brand-new name with a phone number and notes; do not confirm the client. Start a session and type the name. It shows under 'Leads · no account yet'. Pick it: the new-client card is filled in and the notes are pulled. Save the card.",
+      },
+      {
+        id: 'v161-keeps-typed', area: 'Calendar',
+        what: 'Notes already typed are kept',
+        how: "Start a session, type a line in Booking Notes first, then pick a client with an open lead. Your line is still on top and the lead's notes are underneath.",
+      },
+      {
+        id: 'v161-change-client', area: 'Calendar',
+        what: 'Changing the client takes the notes back out',
+        how: "After a pull, press the x on the client. The pulled notes and the green tag go away. Pick a client with no lead: nothing is pulled.",
+      },
+      {
+        id: 'v161-start-booking', area: 'CRM',
+        what: 'Start Booking still works as before',
+        how: "Open a lead and press Start Booking. The work order opens with the lead's details and notes, and no list appears.",
+      },
+    ],
+  },
+  {
     id: 'dec-16-2026-nadines-calendar',
     title: "Nadine's on the calendar and the TV",
     version: 'v1.60.0',

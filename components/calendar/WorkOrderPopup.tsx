@@ -33,6 +33,8 @@ import { WoHistoryModal } from '@/components/calendar/WoHistoryModal'
 import { RemoveHoldModal, type HoldDay } from '@/components/calendar/RemoveHoldModal'
 import { removeHold } from '@/lib/deleteSession'
 import { woAuditView, diffWoForSave, buildWoSnapshot, logWoActivity } from '@/lib/woActivity'
+import { fetchOpenLeadsForClient, isClearMatch, mergeLeadNotes, leadShortDate, type OpenLead } from '@/lib/leadPull'
+import { LeadPickModal } from '@/components/calendar/LeadPickModal'
 
 // Convert a studio_time_rows studio value (bare letter 'X', or 'North'/'South')
 // into the full room label the calendar filters on ('Studio X', 'North'), within
@@ -3772,6 +3774,17 @@ export function WorkOrderPopup({
   const [clientStop, setClientStop] = useState(false)
   const clientPanelRef = useRef<HTMLDivElement | null>(null)
 
+  // ── LEAD PULL (Eli, 2026-12-21; lib/leadPull.ts, mock calendar-lead-notes-options)
+  // A session started on the calendar finds the client's open CRM lead when the
+  // client is picked: its Booking Notes are copied in, and the save books THAT
+  // lead instead of writing a second blank one. `pulledLead` is the lead this
+  // session will be tied to on save; `before`/`after` are the notes either side
+  // of the pull so changing the client can take them back out untouched.
+  // `viaLead` = picked straight from the search's "Leads · no account yet".
+  const [pulledLead, setPulledLead] = useState<{ id: number; created_at: string; viaLead: boolean; before: string; after: string } | null>(null)
+  const [leadPick, setLeadPick] = useState<OpenLead[] | null>(null)
+  const leadLookupSeq = useRef(0)
+
   async function writeCalendarLead(workOrderId: string, status: 'booked' | 'hot') {
     if (!wo || !wo.client_id) return
     const { data: cRows } = await supabase.from('clients')
@@ -4094,7 +4107,11 @@ export function WorkOrderPopup({
     const datedRows = stRows.filter(r => r.studio !== '' && r.date)
     const anyConfirmed = wo.session_status === 'lockout' || datedRows.some(r => effDayStatus(r) === 'confirmed')
     const anyTentative = !anyConfirmed && datedRows.some(r => effDayStatus(r) === 'tentative')
-    const linkedLead = leadId ?? wo.lead_id ?? null
+    // `pulledLead` (2026-12-21): the open lead found when the client was picked
+    // on a calendar-started session. From here it is treated exactly like a
+    // lead that came through Start Booking — and because linkedLead is set, the
+    // "written for you" block below does not write a second CRM line.
+    const linkedLead = leadId ?? wo.lead_id ?? pulledLead?.id ?? null
 
     if (!runner && linkedLead) {
       if (wo.session_status === 'cancelled') {
@@ -4124,6 +4141,19 @@ export function WorkOrderPopup({
       if (!wo.lead_id) {
         await supabase.from('work_orders').update({ lead_id: linkedLead }).eq('id', id)
         setWo(w => w ? { ...w, lead_id: linkedLead } : w)
+        // A PULLED lead is tied back to this work order whatever its heat. The
+        // hold write above skips a lead that is already Hot, which would leave
+        // it looking unclaimed and let a second session pull it. One line on
+        // the lead's activity says where the booking came from.
+        if (pulledLead && pulledLead.id === linkedLead && wo.session_status !== 'cancelled') {
+          const { error: tieErr } = await supabase.from('leads')
+            .update({ work_order_id: id }).eq('id', linkedLead).is('work_order_id', null)
+          dbResult('Linking the CRM lead', tieErr)
+          const who = (profile?.display_name || '').trim() || 'Office'
+          const { error: actErr } = await supabase.from('lead_activity')
+            .insert({ lead_id: linkedLead, type: 'system', note: `${who} - Booked from the calendar. Booking notes copied to the session.` })
+          dbResult('Logging on the CRM lead', actErr)
+        }
       }
     }
 
@@ -4903,8 +4933,68 @@ export function WorkOrderPopup({
     }
   }
 
+  // LEAD PULL — only for a session with no lead behind it yet. Start Booking
+  // from the CRM (`leadId`) already carried its notes; a saved session already
+  // has its lead (`wo.lead_id`). Never in runner mode.
+  const canPullLead = !runner && !readOnly && !leadId && !wo?.lead_id
+
+  function sessionDatesNow(): string[] {
+    const d = stRows.filter(r => r.studio !== '' && r.date).map(r => r.date)
+    if (d.length === 0 && wo?.session_date) d.push(wo.session_date)
+    return d
+  }
+
+  function applyLeadPull(lead: OpenLead, viaLead = false) {
+    if (!wo) return
+    const before = wo.booking_notes ?? ''
+    const after = mergeLeadNotes(before, lead.notes)
+    if (after !== before) {
+      setWo(w => (w ? { ...w, booking_notes: mergeLeadNotes(w.booking_notes ?? '', lead.notes) } : w))
+      setDirtyFields(prev => new Set(prev).add('booking_notes'))
+    }
+    setPulledLead({ id: lead.id, created_at: lead.created_at, viaLead, before, after })
+    setLeadPick(null)
+    toast(after !== before ? 'Booking notes pulled from the CRM lead.' : 'Linked to the CRM lead. It had no notes to pull.')
+  }
+
+  /** Client changed or cleared: let go of the lead, and take its notes back
+   *  out only if nobody has touched them since. */
+  function dropLeadPull() {
+    leadLookupSeq.current++
+    setLeadPick(null)
+    const p = pulledLead
+    if (!p) return
+    setPulledLead(null)
+    if (p.after !== p.before) setWo(w => (w && w.booking_notes === p.after ? { ...w, booking_notes: p.before } : w))
+  }
+
+  async function lookupLeadsFor(clientId: string, artist: string) {
+    const seq = ++leadLookupSeq.current
+    const leads = await fetchOpenLeadsForClient(clientId)
+    if (seq !== leadLookupSeq.current || leads.length === 0) return
+    // One lead that is clearly this booking pulls without a word. Anything
+    // else is the list (Eli: "we should have the list") — it never guesses.
+    if (leads.length === 1 && isClearMatch(leads[0], sessionDatesNow(), artist)) applyLeadPull(leads[0])
+    else setLeadPick(leads)
+  }
+
+  /** From ClientPanel: a no-account lead was picked (or they backed out of its card). */
+  function handleLeadPick(lead: OpenLead | null) {
+    if (!canPullLead) return
+    if (lead) applyLeadPull(lead, true)
+    else dropLeadPull()
+  }
+
   function handleClientChange(patch: Partial<ClientPanelValue>) {
     if (patch.client_db_id) setClientStop(false)
+    if ('client_db_id' in patch && canPullLead) {
+      const nextId = patch.client_db_id || null
+      if (nextId !== (wo?.client_id ?? null)) {
+        if (!nextId) dropLeadPull()
+        // The lead picked from the search just got its account — keep it.
+        else if (!pulledLead?.viaLead) { dropLeadPull(); lookupLeadsFor(nextId, String(patch.artist ?? wo?.artist ?? '')) }
+      }
+    }
     if ('is_srs' in patch && woIdRef.current) {
       const on = !!patch.is_srs
       setWo(w => (w ? { ...w, is_srs: on } : w))
@@ -5599,6 +5689,26 @@ export function WorkOrderPopup({
               is something to lose. Three ways out, all named for the outcome
               rather than for Yes/No — "Discard" has to say what it discards or
               nobody reads it in time. */}
+          {/* LEAD PULL — the list, when the client has more than one open lead
+              (Eli, 2026-12-21). "None of these" leaves the session as a new
+              booking; the save then writes its own CRM line as before. */}
+          {leadPick && wo && (() => {
+            const dates = sessionDatesNow()
+            const firstRow = stRows.find(r => r.studio !== '' && r.date === dates[0])
+            const day = dates[0] ? new Date(`${dates[0]}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : ''
+            const room = firstRow ? roomCode(firstRow.studio, firstRow.location) : ''
+            return (
+              <LeadPickModal
+                clientName={wo.label || wo.client || ''}
+                leads={leadPick}
+                sessionDates={dates}
+                sessionLabel={[day, room].filter(Boolean).join(' · ')}
+                onPick={l => applyLeadPull(l)}
+                onNone={() => setLeadPick(null)}
+              />
+            )
+          })()}
+
           {confirmClose && (
             <div style={{ position: 'fixed', inset: 0, zIndex: 10005, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}
                  onClick={() => setConfirmClose(false)}>
@@ -6287,6 +6397,12 @@ export function WorkOrderPopup({
                   <div style={{ ...metaLabel, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
                     Booking Notes
                     <span style={wide ? internalTag : { fontSize: 8, fontFamily: 'Inter', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--c-st-warm)', borderRadius: 3, padding: '1px 5px', textTransform: 'uppercase' }}>Internal{wide ? '' : ' only'}</span>
+                    {/* LEAD PULL (2026-12-21): says where the notes came from. */}
+                    {pulledLead && (
+                      <span style={{ marginLeft: 'auto', fontSize: 10, fontFamily: "'DM Mono', monospace", fontWeight: 600, letterSpacing: 0, textTransform: 'none', color: 'var(--c-st-booked)', whiteSpace: 'nowrap' }}>
+                        From CRM lead · {leadShortDate(pulledLead.created_at)}
+                      </span>
+                    )}
                   </div>
                   {/* Absorbs everything the meta row gave back — the notes are the
                       only field here anyone writes a paragraph into, so they get
@@ -6308,7 +6424,7 @@ export function WorkOrderPopup({
                   Admin with ellipsizing emails and icon actions. Same component,
                   same state, same saves — only its arrangement differs. */}
               <div ref={clientPanelRef} style={wide ? { order: 3, minWidth: 0, display: 'flex', flexDirection: 'column' } : { minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-                <ClientPanel value={clientValue} onChange={handleClientChange} readOnly={readOnly} layout={wide ? 'wide' : 'stack'} />
+                <ClientPanel value={clientValue} onChange={handleClientChange} readOnly={readOnly} layout={wide ? 'wide' : 'stack'} leadSearch={canPullLead} onLeadPick={handleLeadPick} />
               </div>
             </div>
             )}

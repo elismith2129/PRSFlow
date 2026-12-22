@@ -7,6 +7,7 @@ import { addArtistToLabel } from '@/lib/roster'
 import { ClientProfile } from '@/components/clients/ClientProfile'
 import { PAYMENT_METHODS } from '@/lib/payments'
 import { propagateClientRename } from '@/lib/propagateClientRename'
+import { OPEN_LEAD_STATUSES, OPEN_LEAD_COLUMNS, leadDisplayName, leadShortDate, type OpenLead } from '@/lib/leadPull'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ClientPanel — the unified client identity + contact block.
@@ -111,11 +112,21 @@ function ClientCardField({ label, value, fieldKey, onEdit }: {
 // ─── ClientPanel ──────────────────────────────────────────────────────────────
 
 export function ClientPanel({
-  value, onChange, readOnly = false, layout = 'stack',
+  value, onChange, readOnly = false, layout = 'stack', leadSearch = false, onLeadPick,
 }: {
   value: ClientPanelValue
   onChange: (patch: Partial<ClientPanelValue>) => void
   readOnly?: boolean
+  /**
+   * LEAD PULL (Eli, 2026-12-21; lib/leadPull.ts). On for a calendar-started
+   * session with no CRM lead behind it yet. The search then also (a) tags a
+   * client row that has an open lead and (b) lists open leads that have NO
+   * client account yet. Picking one of those opens the new-client card
+   * pre-filled from the lead and tells the host through `onLeadPick` so it can
+   * pull the lead's notes; `onLeadPick(null)` = they backed out of the card.
+   */
+  leadSearch?: boolean
+  onLeadPick?: (lead: OpenLead | null) => void
   /**
    * 'stack' — the original: person-name hero, A&R above Admin, full-word
    * Email/Call/Text links. Every existing surface gets this and is unchanged.
@@ -145,6 +156,12 @@ export function ClientPanel({
   const [linkedHistory, setLinkedHistory] = useState<{ n: number; last: string | null; since: string | null } | null>(null)
   const [showClientDD, setShowClientDD] = useState(false)
   const [clientHighlight, setClientHighlight] = useState(-1)
+  /** Open leads with no client account that match the search (leadSearch only). */
+  const [leadSuggestions, setLeadSuggestions] = useState<OpenLead[]>([])
+  /** Per matched client id: open leads not yet tied to a session, and the date the newest asks for. */
+  const [clientOpenLeads, setClientOpenLeads] = useState<Record<string, { n: number; date: string | null }>>({})
+  /** The no-account lead the new-client card is being filled from. */
+  const [pendingLead, setPendingLead] = useState<OpenLead | null>(null)
 
   const [clientArtists, setClientArtists] = useState<string[]>([])
   const [showArtistDD, setShowArtistDD] = useState(false)
@@ -274,7 +291,7 @@ export function ClientPanel({
   // Client search — clients by name, A&R contacts by name, artist-name matches.
   useEffect(() => {
     const q = searchQuery.trim()
-    if (q.length < 2) { setClientSuggestions([]); setShowClientDD(false); return }
+    if (q.length < 2) { setClientSuggestions([]); setLeadSuggestions([]); setShowClientDD(false); return }
     const t = setTimeout(async () => {
       const [{ data: cd }, { data: ctd }, { data: ald }, { data: rd }] = await Promise.all([
         supabase.from('clients')
@@ -397,6 +414,39 @@ export function ClientPanel({
         }
         setClientHistory(prev => ({ ...prev, ...h }))
       }
+      // LEAD PULL (2026-12-21): which of these clients has an open lead, and
+      // which open leads have no client account at all. Leads have no single
+      // full-name column, so the query goes by the first word typed and every
+      // word is then checked here against the lead's names.
+      if (leadSearch) {
+        const words = q.replace(/[,()%*\\]/g, ' ').toLowerCase().split(/\s+/).filter(Boolean)
+        const first = words[0] || ''
+        const [openRes, looseRes] = await Promise.all([
+          ids.length > 0
+            ? supabase.from('leads').select('client_id, session_date, created_at')
+                .in('client_id', ids).in('status', [...OPEN_LEAD_STATUSES]).is('work_order_id', null)
+                .order('created_at', { ascending: false }).limit(200)
+            : Promise.resolve({ data: [] as any[] }),
+          first.length >= 2
+            ? supabase.from('leads').select(OPEN_LEAD_COLUMNS)
+                .is('client_id', null).is('work_order_id', null).in('status', [...OPEN_LEAD_STATUSES])
+                .or(`fname.ilike.%${first}%,lname.ilike.%${first}%,company.ilike.%${first}%,label.ilike.%${first}%,artist_name.ilike.%${first}%`)
+                .order('created_at', { ascending: false }).limit(40)
+            : Promise.resolve({ data: [] as any[] }),
+        ])
+        const open: Record<string, { n: number; date: string | null }> = {}
+        for (const l of (openRes.data ?? []) as any[]) {
+          if (!l.client_id) continue
+          const cur = open[l.client_id] ?? (open[l.client_id] = { n: 0, date: l.session_date || null })
+          cur.n++
+        }
+        setClientOpenLeads(open)
+        const loose = ((looseRes.data ?? []) as unknown as OpenLead[]).filter(l => {
+          const hay = `${l.fname || ''} ${l.lname || ''} ${l.company || ''} ${l.label || ''} ${l.artist_name || ''}`.toLowerCase()
+          return words.every(w => hay.includes(w))
+        })
+        setLeadSuggestions(loose.slice(0, 6))
+      }
     }, 200)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -467,7 +517,37 @@ export function ClientPanel({
     const parts = /[\/&,]/.test(cleaned) ? [cleaned] : cleaned.split(' ')
     setNc({ fname: isBilling ? '' : (parts[0] || ''), lname: isBilling ? '' : parts.slice(1).join(' '), phone: value.phone || '', email: value.email || '', artist: value.artist || '', company: isBilling ? cleaned : '' })
     setDupe(null); setDupeDismissed(null)
+    setPendingLead(null)
     setNewCard(true); setShowClientDD(false)
+  }
+
+  // ── A LEAD WITH NO ACCOUNT YET (Eli, 2026-12-21) ─────────────────────────
+  // "it just pulls the notes if its not a client account yet." Picking the
+  // lead opens the SAME new-client card, already filled from the lead, so the
+  // account is a check-and-save and not typing. The card's own "Looks like…"
+  // duplicate catch still runs, so a lead whose phone is already on file ends
+  // up on that existing client. The host pulls the notes (onLeadPick).
+  function pickLead(l: OpenLead) {
+    const billing = l.billing === 'Billing'
+    if (billing !== isBilling) onChange({ payment_type: billing ? 'billing' : 'COD' })
+    setNc({
+      fname: l.fname || '', lname: l.lname || '',
+      phone: l.phone || value.phone || '', email: l.email || value.email || '',
+      artist: l.artist_name || value.artist || '',
+      company: billing ? (l.label || l.company || '') : '',
+    })
+    setDupe(null); setDupeDismissed(null)
+    setPendingLead(l)
+    setNewCard(true); setShowClientDD(false)
+    onLeadPick?.(l)
+  }
+
+  /** The lead now has an account — write it on the lead so the CRM shows it. */
+  async function tieLeadToClient(clientId: string) {
+    if (!pendingLead) return
+    const { error } = await supabase.from('leads').update({ client_id: clientId }).eq('id', pendingLead.id).is('client_id', null)
+    dbResult('Linking the lead to the client', error)
+    setPendingLead(null)
   }
 
   const digits = (x: string) => x.replace(/\D/g, '')
@@ -523,6 +603,7 @@ export function ClientPanel({
     const r = data?.[0]
     if (!r) return
     setNewCard(false)
+    await tieLeadToClient(r.id)
     await applyClientAutofill({ id: r.id, label: dupe.name, sub: '', isLabel: r.type === 'label', record: r })
   }
 
@@ -541,9 +622,11 @@ export function ClientPanel({
       phone: nc.phone.trim() || null,
       artists: nc.artist.trim() ? [nc.artist.trim()] : [],
       created_at: new Date().toISOString(),
+      ...(pendingLead ? { source_lead_id: pendingLead.id } : {}),
     }).select().single()
     setNcBusy(false)
     if (!dbResult('Creating client', error) || !data) return
+    await tieLeadToClient(data.id)
     onChange(isBilling
       ? { client_db_id: data.id, label: name, client_name: `${fname} ${lname}`.trim(), ordered_by: `${fname} ${lname}`.trim(), phone: nc.phone.trim() || value.phone, email: nc.email.trim() || value.email, artist: nc.artist.trim() || value.artist }
       : { client_db_id: data.id, client_name: name, phone: nc.phone.trim() || value.phone, email: nc.email.trim() || value.email, artist: nc.artist.trim() || value.artist })
@@ -761,7 +844,40 @@ export function ClientPanel({
                       </div>
                       <div style={{ fontSize: 9.5, fontFamily: 'Inter', color: 'var(--c-fg-3)', marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{meta}</div>
                     </div>
+                    {leadSearch && clientOpenLeads[s.id] && (
+                      <span style={{ fontSize: 8, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '3px 7px', borderRadius: 99, background: 'var(--c-st-warm)', color: 'var(--c-chip-ink)', flexShrink: 0, fontFamily: 'Inter', whiteSpace: 'nowrap' }}>
+                        {clientOpenLeads[s.id].n > 1 ? `${clientOpenLeads[s.id].n} open leads` : `Open lead${clientOpenLeads[s.id].date ? ` · for ${leadShortDate(clientOpenLeads[s.id].date)}` : ''}`}
+                      </span>
+                    )}
                     <span style={{ fontSize: 8, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '3px 7px', borderRadius: 99, background: s.isLabel ? 'var(--c-st-cold)' : 'var(--c-wash2)', color: s.isLabel ? 'var(--c-chip-ink)' : 'var(--c-fg-2)', flexShrink: 0, fontFamily: 'Inter' }}>{s.isLabel ? 'Label' : 'COD'}</span>
+                  </div>
+                )
+              })}
+              {/* LEADS, NO ACCOUNT YET (Eli, 2026-12-21). Open CRM leads that
+                  were never turned into a client. Picking one opens the
+                  new-client card filled from the lead and pulls its notes. */}
+              {leadSearch && leadSuggestions.length > 0 && (
+                <div style={{ fontSize: 8, fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--c-fg-3)', padding: '8px 12px 3px', fontFamily: 'Inter', borderTop: clientSuggestions.length ? '1px solid var(--c-wash2)' : 'none' }}>
+                  Leads · no account yet
+                </div>
+              )}
+              {leadSearch && leadSuggestions.map(l => {
+                const ph = (l.phone || '').replace(/\D/g, '').replace(/^(\d{3})\d*(\d{4})$/, '($1) ··· $2')
+                const meta = [
+                  ph || null,
+                  `inquiry ${leadShortDate(l.created_at)}`,
+                  l.session_date ? `for ${leadShortDate(l.session_date)}` : null,
+                  l.artist_name || null,
+                ].filter(Boolean).join(' · ')
+                const ink = l.status === 'hot' ? 'var(--c-st-hot)' : l.status === 'warm' ? 'var(--c-st-warm)' : null
+                return (
+                  <div key={`lead-${l.id}`} onMouseDown={e => { e.preventDefault(); pickLead(l) }} style={{ padding: '7px 12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10 }}
+                    onMouseEnter={e => (e.currentTarget.style.background = 'var(--c-wash)')} onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 12, fontFamily: 'Inter', fontWeight: 700, color: 'var(--c-fg)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{leadDisplayName(l)}</div>
+                      <div style={{ fontSize: 9.5, fontFamily: 'Inter', color: 'var(--c-fg-3)', marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{meta}</div>
+                    </div>
+                    <span style={{ fontSize: 8, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '3px 7px', borderRadius: 99, background: ink || 'transparent', color: ink ? 'var(--c-chip-ink)' : 'var(--c-fg-3)', boxShadow: ink ? 'none' : 'inset 0 0 0 1px var(--c-wash2)', flexShrink: 0, fontFamily: 'Inter' }}>{l.status === 'uncontacted' ? 'New' : l.status}</span>
                   </div>
                 )
               })}
@@ -806,8 +922,9 @@ export function ClientPanel({
         return (
           <div style={{ background: 'var(--c-wash)', borderRadius: 12, padding: '12px 14px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-              <span style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: 13 }}>New {isBilling ? 'label' : 'client'}</span>
-              <button type="button" onClick={() => setNewCard(false)} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: 10, fontFamily: 'Inter', color: 'var(--c-fg-3)', textDecoration: 'underline' }}>← back to search</button>
+              <span style={{ fontFamily: "'Archivo Black', sans-serif", fontSize: 13 }}>New {isBilling ? 'label' : 'client'}{pendingLead ? ' · check and save' : ''}</span>
+              {pendingLead && <span style={{ fontSize: 10, fontFamily: "'DM Mono', monospace", fontWeight: 600, color: 'var(--c-st-booked)', whiteSpace: 'nowrap' }}>From CRM lead · {leadShortDate(pendingLead.created_at)}</span>}
+              <button type="button" onClick={() => { setNewCard(false); if (pendingLead) { setPendingLead(null); onLeadPick?.(null) } }} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: 10, fontFamily: 'Inter', color: 'var(--c-fg-3)', textDecoration: 'underline' }}>← back to search</button>
             </div>
             {isBilling && (
               <div style={{ marginBottom: 8 }}>

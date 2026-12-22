@@ -5,6 +5,14 @@ says what's still owed. Add when something is parked, strike when it ships
 (move it to the CHANGELOG), and date every line so stale items are obvious.
 Newest at the top of each group.*
 
+## CRM notes follow the booking (Dec 21, v1.61.0)
+
+- [ ] **Run the Dec 21 test batch** on the live app. Nothing here was run against real data. The four cases: one fresh lead pulls silently · two leads show the list · a lead with no account fills the new-client card · no lead behaves as before. *(Dec 21)*
+- [ ] **Eli to rule:** a client's ONLY open lead pulls silently when it is under 30 days old or asks for the day being booked; an older one shows the list with one row. Right window, or always pull / always ask? (`FRESH_LEAD_DAYS` in `lib/leadPull.ts`.) *(Dec 21)*
+- [ ] **Eli to rule:** on a label, a lone lead for a different artist than the session shows the list instead of pulling. Fine? *(Dec 21)*
+- [ ] **Known gap:** a lead with no client link, for a person who does have an account, is found only if staff pick the lead row in the search, not the client row. Fix would be matching by phone/email when the client is picked. Not built; ask if it shows up. *(Dec 21)*
+- [ ] **Only notes are pulled.** Rate, dates and staffing on the lead are not copied when the session starts on the calendar (Start Booking does copy them). Say if they should be. *(Dec 21)*
+
 ## Nadine's on the calendar + TV wall (Dec 16, v1.60.0)
 
 - [ ] **Point the Nadine's TV at** `http://paramountrecordingla.com/prsflow-display/prs-nadines` (after the push). Check it in a laptop browser first. *(Dec 16)*

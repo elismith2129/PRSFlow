@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRSFlo — CRM notes follow the booking</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- CRM BOOKING NOTES FOLLOW THE SESSION (Eli, 2026-12-21).
+     "i want to make sure that our booking notes on the CRM make it to the booking notes on the
+     calendar event. sometimes people are not converting leads, they are just moving to the
+     calendar and starting an event."
+     "over all i dont want this to be work for them ... we are good about putting notes in CRM,
+     i just want to make sure those make it so we dont have redundant entry."
+     Found in the code: Start Booking from the CRM already carries the notes and books the lead.
+     A session started on the calendar never looks for an open lead — writeCalendarLead
+     (WorkOrderPopup) writes a second, blank "from calendar" Booked line and the original lead
+     stays open with the notes on it.
+     Rulings so far (Eli, 2026-12-21):
+       - No live link between the two notes boxes. Copy once. "calendar events are only created
+         when sessions are confirmed so at that point they leave the CRM."
+       - Simplify: "it just pulls the notes if its not a client account yet, and pulls client
+         account if its already there."
+       - More than one open lead for a client: show the list to pick from, do not guess the
+         newest. "yes we should have the list tho."
+       - The list needs more on each row: "we should have dates or a little more info in the
+         picker since we get a lot of repeat clients. this should be a very small step."
+         Round 2: each row leads with the session date the lead asked for, room, length and
+         quote; then who took it and when; then one line of the notes. The lead whose date
+         matches the day being booked sits first and is marked. Still one tap.
+     Rejected this round (Claude's first pass): an undo line, name-guess matching, a nightly
+     "looks unlinked" check. Too much.
+     Ruling (Eli, 2026-12-21): A. "sure like it", then "ok lets build to main."
+     Built as v1.61.0: lib/leadPull.ts, components/calendar/LeadPickModal.tsx, WorkOrderPopup,
+     ClientPanel. One thing the build adds that this mock does not draw: a client's ONLY open
+     lead still shows the list (one row) when it is older than 30 days and does not ask for the
+     day being booked. Claude's call, on the TODO for Eli. -->
+<style>
+:root{--c-bg:#0b0a09;--c-fg:#f2efe7;--c-wash:rgba(242,239,231,.06);--c-wash2:rgba(242,239,231,.12);--c-chip-ink:#1c2626;
+  --c-st-hot:#ff5a4d;--c-st-warm:#ffa94d;--c-st-booked:#43dfae;--c-st-cold:#7fb2ff;--c-fg-2:rgba(242,239,231,.72);--c-fg-3:rgba(242,239,231,.45);
+  --c-srf:#151412;--c-softsh:0 2px 5px rgba(0,0,0,.25),0 8px 22px rgba(0,0,0,.22)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--c-bg);color:var(--c-fg);font-family:Inter,-apple-system,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;padding:24px 16px 80px;max-width:1180px;margin:0 auto}
+h1{font-family:'Archivo Black',sans-serif;font-size:20px;font-weight:400}
+.lede{font-size:13px;color:var(--c-fg-2);margin:4px 0 22px;max-width:820px}
+.part{margin:38px 0 6px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.part h2{font-family:'Archivo Black',sans-serif;font-size:16px;font-weight:400}
+.pick{font:800 9.5px Inter;letter-spacing:.08em;text-transform:uppercase;background:var(--c-st-booked);color:var(--c-chip-ink);border-radius:99px;padding:4px 10px}
+.why{font-size:12.5px;color:var(--c-fg-2);margin:2px 0 14px;max-width:820px}
+.why b{color:var(--c-fg)}
+.cases{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.case{background:var(--c-srf);border-radius:14px;padding:14px 16px 16px;box-shadow:var(--c-softsh);min-width:0}
+.ctag{font:800 10px Inter;letter-spacing:.12em;text-transform:uppercase;color:var(--c-fg-3);margin-bottom:10px}
+.ctag b{color:var(--c-fg);font-weight:800}
+.step{font:700 11px Inter;color:var(--c-fg-2);margin:12px 0 6px}
+.step:first-of-type{margin-top:0}
+/* search box + dropdown, drawn open */
+.search{height:176px}
+.inp{background:var(--c-wash2);border-radius:8px;padding:7px 10px;font-size:13px;display:flex;align-items:center;gap:8px}
+.inp .lbl{font:400 9px 'Archivo Black',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--c-fg-3)}
+.inp .caret{display:inline-block;width:1px;height:14px;background:var(--c-fg);margin-left:1px;vertical-align:-2px}
+.dd{background:var(--c-bg);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.4),0 0 0 1px var(--c-wash2);margin-top:4px;overflow:hidden}
+.dd .grp{font:800 9px Inter;letter-spacing:.1em;text-transform:uppercase;color:var(--c-fg-3);padding:7px 10px 3px}
+.dd .opt{padding:7px 10px;font-size:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dd .opt.sel{background:var(--c-wash2)}
+.dd .opt small{color:var(--c-fg-3);font-size:11px}
+.dd .none{padding:6px 10px 8px;font-size:11px;color:var(--c-fg-3);font-style:italic}
+.chip{font:800 8.5px Inter;letter-spacing:.06em;text-transform:uppercase;border-radius:5px;padding:2px 6px;color:var(--c-chip-ink);white-space:nowrap}
+.chip.warm{background:var(--c-st-warm)}.chip.hot{background:var(--c-st-hot)}.chip.booked{background:var(--c-st-booked)}
+.chip.line{background:none;color:var(--c-fg-3);box-shadow:inset 0 0 0 1px var(--c-wash2)}
+/* the session form, cut down to the two boxes that matter */
+.form{height:262px;display:grid;grid-template-rows:auto 1fr;gap:8px}
+.card{background:var(--c-wash);border-radius:12px;padding:9px 12px}
+.k{font:400 9px 'Archivo Black',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--c-fg-3);margin-bottom:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.k .int{font:700 8px Inter;letter-spacing:.06em;color:var(--c-st-warm)}
+.who{font-size:13.5px;font-weight:700}
+.who span{font-weight:400;color:var(--c-fg-2);font-size:12px}
+.from{font:600 10px 'DM Mono',monospace;color:var(--c-st-booked);margin-left:auto;white-space:nowrap}
+.notes{display:flex;flex-direction:column;min-height:0}
+.area{flex:1;background:var(--c-wash2);border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.45;overflow:auto;min-height:0}
+.area.empty{color:var(--c-fg-3);font-style:italic}
+.ask{display:flex;align-items:center;gap:8px;background:rgba(255,169,77,.12);box-shadow:inset 0 0 0 1px rgba(255,169,77,.45);border-radius:8px;padding:7px 10px;font-size:12px;margin-bottom:6px;flex-wrap:wrap}
+.ask span{flex:1;min-width:150px}
+.btn{font:800 10.5px Inter;background:var(--c-fg);color:var(--c-bg);border-radius:99px;padding:6px 12px;white-space:nowrap}
+.btn.ghost{background:var(--c-wash2);color:var(--c-fg)}
+.fine{font-size:11px;color:var(--c-fg-3);margin-top:8px;height:34px}
+.pl{height:316px;background:var(--c-bg);border-radius:10px;box-shadow:0 0 0 1px var(--c-wash2);overflow:auto}
+.plh{font-size:12.5px;font-weight:700;padding:10px 12px 8px;height:40px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.plh small{font:500 10.5px 'DM Mono',monospace;color:var(--c-fg-3);white-space:nowrap}
+.plr{display:grid;grid-template-columns:50px 1fr;gap:10px;align-items:start;padding:8px 12px;border-top:1px solid var(--c-wash);height:74px;overflow:hidden}
+.plr.none{height:54px}
+.plr.sel{background:var(--c-wash2)}
+.plr>div{min-width:0}
+.plr .l1{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plr .l2{font:500 10px 'DM Mono',monospace;color:var(--c-fg-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.plr p{color:var(--c-fg-2);font-size:11.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.match{font:800 8.5px Inter;letter-spacing:.06em;text-transform:uppercase;color:var(--c-st-booked);margin-left:6px}
+/* CRM before/after */
+.crm{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.crm .case{height:178px}
+.lrow{display:grid;grid-template-columns:70px 1fr;gap:10px;align-items:start;padding:9px 0;border-top:1px solid var(--c-wash);font-size:12.5px}
+.lrow:first-of-type{border-top:0}
+.lrow b{font-weight:700}
+.lrow p{color:var(--c-fg-2);font-size:11.5px;margin-top:1px}
+.lrow p.bad{color:var(--c-st-hot)}
+.lrow p.good{color:var(--c-st-booked)}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.rules .case{font-size:12.5px}
+.rules li{margin:0 0 6px 16px;color:var(--c-fg-2)}
+.rules li b{color:var(--c-fg)}
+@media(max-width:860px){.cases,.crm,.rules{grid-template-columns:1fr}.crm .case,.fine,.pl,.search,.plr,.plr.none,.plh{height:auto}.plh{flex-direction:column;gap:2px}.plr .l1,.plr .l2,.plr p{white-space:normal}.search{margin-bottom:4px}}
+</style>
+</head>
+<body>
+
+<h1>CRM notes follow the booking</h1>
+<p class="lede">Staff sometimes skip <b>Start Booking</b> on the lead and open a session straight on the calendar. When they do, the notes stay behind in the CRM and the session's Booking Notes box is empty. The fix lives in the client box they already type into. Nothing new to click in option A.</p>
+
+<!-- A -->
+<div class="part"><h2>A · It just pulls</h2><span class="pick">Recommended</span></div>
+<p class="why">Pick the client and the notes are there. A small green tag says where they came from. This is the version with <b>zero extra steps</b>, which is the point: nobody has to remember anything.</p>
+<div class="cases">
+  <div class="case">
+    <div class="ctag">Case 1 · <b>Client already has an account</b></div>
+    <div class="step">1 · Staff type the name, same as today</div>
+    <div class="search">
+      <div class="inp"><span class="lbl">Client</span> Marc<span class="caret"></span></div>
+      <div class="dd">
+        <div class="grp">Clients</div>
+        <div class="opt sel"><b>Marcus Hale</b> <small>COD · (323) 555-0142</small> <span class="chip warm">Open lead · for Dec 23</span></div>
+        <div class="opt">Marcy Lin <small>COD · (818) 555-0177</small></div>
+        <div class="grp">Leads, no account yet</div>
+        <div class="none">None matching</div>
+      </div>
+    </div>
+    <div class="step">2 · What fills in</div>
+    <div class="form">
+      <div class="card"><div class="k">Client</div><div class="who">Marcus Hale <span>· COD · (323) 555-0142</span></div></div>
+      <div class="card notes">
+        <div class="k">Booking Notes <span class="int">INTERNAL ONLY</span><span class="from">From CRM lead · Dec 18</span></div>
+        <div class="area">Wants C for vocals, bringing his own engineer. Quoted $85/hr, 6 hr block. Asked for the C800. Paying Zelle on arrival. First time here, referred by Dre.</div>
+      </div>
+    </div>
+    <div class="fine">On save, his existing lead goes to Booked. No second CRM line is written.</div>
+  </div>
+  <div class="case">
+    <div class="ctag">Case 2 · <b>Lead only, no account yet</b></div>
+    <div class="step">1 · The same box also finds open leads</div>
+    <div class="search">
+      <div class="inp"><span class="lbl">Client</span> Kov<span class="caret"></span></div>
+      <div class="dd">
+        <div class="grp">Clients</div>
+        <div class="none">None matching</div>
+        <div class="grp">Leads, no account yet</div>
+        <div class="opt sel"><b>Kova</b> <small>(213) 555-0119 · inquiry Dec 19</small> <span class="chip hot">Hot</span></div>
+        <div class="opt">Kovacs, Dan <small>inquiry Dec 2</small> <span class="chip line">Cold</span></div>
+      </div>
+    </div>
+    <div class="step">2 · What fills in</div>
+    <div class="form">
+      <div class="card"><div class="k">New client · check and save <span class="from">From CRM lead · Dec 19</span></div><div class="who">Kova <span>· (213) 555-0119 · kova@example.com</span></div></div>
+      <div class="card notes">
+        <div class="k">Booking Notes <span class="int">INTERNAL ONLY</span><span class="from">From CRM lead · Dec 19</span></div>
+        <div class="area">Two days in A, tracking a band, 5 piece. Needs drum kit mic'd before they arrive. Manager is Tess, she handles payment. Quoted day rate, deposit before load in.</div>
+      </div>
+    </div>
+    <div class="fine">Name, phone and email come from the lead, so the account is a confirm, not typing. A confirmed session still needs a client on file, same rule as today.</div>
+  </div>
+</div>
+
+<!-- B -->
+<div class="part"><h2>B · It asks first</h2></div>
+<p class="why">Your first idea: "match to current lead?" Same search box, but the notes wait for a tap. Safer if a client has an old stale lead with notes nobody wants. The cost is one more thing to notice, and the people skipping Start Booking are the same people who will skip this.</p>
+<div class="cases">
+  <div class="case">
+    <div class="ctag">Case 1 · <b>Client already has an account</b></div>
+    <div class="step">1 · Staff type the name, same as today</div>
+    <div class="search">
+      <div class="inp"><span class="lbl">Client</span> Marc<span class="caret"></span></div>
+      <div class="dd">
+        <div class="grp">Clients</div>
+        <div class="opt sel"><b>Marcus Hale</b> <small>COD · (323) 555-0142</small> <span class="chip warm">Open lead · for Dec 23</span></div>
+        <div class="opt">Marcy Lin <small>COD · (818) 555-0177</small></div>
+        <div class="grp">Leads, no account yet</div>
+        <div class="none">None matching</div>
+      </div>
+    </div>
+    <div class="step">2 · A bar asks</div>
+    <div class="form">
+      <div class="card"><div class="k">Client</div><div class="who">Marcus Hale <span>· COD · (323) 555-0142</span></div></div>
+      <div class="card notes">
+        <div class="k">Booking Notes <span class="int">INTERNAL ONLY</span></div>
+        <div class="ask"><span>Open CRM lead from Dec 18. Pull its notes?</span><b class="btn">Pull notes</b><b class="btn ghost">No</b></div>
+        <div class="area empty">Empty until someone taps Pull notes.</div>
+      </div>
+    </div>
+    <div class="fine">If they tap No or ignore it, the session saves with empty notes and the CRM gets a second line. That is today's problem again.</div>
+  </div>
+  <div class="case">
+    <div class="ctag">Case 2 · <b>Lead only, no account yet</b></div>
+    <div class="step">1 · The same box also finds open leads</div>
+    <div class="search">
+      <div class="inp"><span class="lbl">Client</span> Kov<span class="caret"></span></div>
+      <div class="dd">
+        <div class="grp">Clients</div>
+        <div class="none">None matching</div>
+        <div class="grp">Leads, no account yet</div>
+        <div class="opt sel"><b>Kova</b> <small>(213) 555-0119 · inquiry Dec 19</small> <span class="chip hot">Hot</span></div>
+        <div class="opt">Kovacs, Dan <small>inquiry Dec 2</small> <span class="chip line">Cold</span></div>
+      </div>
+    </div>
+    <div class="step">2 · Same as A</div>
+    <div class="form">
+      <div class="card"><div class="k">New client · check and save <span class="from">From CRM lead · Dec 19</span></div><div class="who">Kova <span>· (213) 555-0119 · kova@example.com</span></div></div>
+      <div class="card notes">
+        <div class="k">Booking Notes <span class="int">INTERNAL ONLY</span><span class="from">From CRM lead · Dec 19</span></div>
+        <div class="area">Two days in A, tracking a band, 5 piece. Needs drum kit mic'd before they arrive. Manager is Tess, she handles payment. Quoted day rate, deposit before load in.</div>
+      </div>
+    </div>
+    <div class="fine">They picked the lead themselves, so there is nothing to ask. A and B only differ in case 1.</div>
+  </div>
+</div>
+
+<!-- LIST -->
+<div class="part"><h2>When a client has more than one open lead</h2></div>
+<p class="why">Your call: show the list, don't guess. Each row leads with <b>the date they asked for</b>, the room, length and quote, then who took the call, then one line of the notes. If a lead's date matches the day being booked it sits first and is marked. One tap, then it's the normal form.</p>
+<div class="cases">
+  <div class="case">
+    <div class="ctag">The list · <b>one tap</b></div>
+    <div class="pl">
+      <div class="plh">3 open leads for Marcus Hale. Which one? <small>Booking Tue Dec 23 · Studio C</small></div>
+      <div class="plr sel"><span class="chip warm">Warm</span><div><div class="l1"><b>Tue Dec 23</b> · Studio C · 6 hrs · $85/hr <span class="match">Matches this date</span></div><div class="l2">Recording · inquiry Dec 18 · taken by SM · last contact Dec 20</div><p>Wants C for vocals, bringing his own engineer. Asked for the C800. Paying Zelle on arrival.</p></div></div>
+      <div class="plr"><span class="chip hot">Hot</span><div><div class="l1"><b>Jan 9 – Jan 10</b> · Studio A · 2 days · $1,800/day</div><div class="l2">Recording · inquiry Dec 15 · taken by IR · last contact Dec 19</div><p>Full band tracking for the EP. Wants the same assistant as last time. Waiting on deposit.</p></div></div>
+      <div class="plr"><span class="chip line">Cold</span><div><div class="l1"><b>No date set</b> · Studio A · Filming</div><div class="l2">Filming · inquiry Oct 30 · taken by FG · last contact Nov 4</div><p>Music video shoot, asked about load in and parking. Never confirmed a date.</p></div></div>
+      <div class="plr none"><span class="chip line">None</span><div><div class="l1"><b>None of these</b></div><div class="l2">New booking. Starts with empty notes and writes its own CRM line.</div></div></div>
+    </div>
+  </div>
+  <div class="case">
+    <div class="ctag">After the tap · <b>same as case 1</b></div>
+    <div class="form" style="height:316px">
+      <div class="card"><div class="k">Client</div><div class="who">Marcus Hale <span>· COD · (323) 555-0142</span></div></div>
+      <div class="card notes">
+        <div class="k">Booking Notes <span class="int">INTERNAL ONLY</span><span class="from">From CRM lead · Dec 18</span></div>
+        <div class="area">Wants C for vocals, bringing his own engineer. Quoted $85/hr, 6 hr block. Asked for the C800. Paying Zelle on arrival. First time here, referred by Dre.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CRM -->
+<div class="part"><h2>What the CRM looks like afterward</h2></div>
+<p class="why">Same for A and B (when B's bar is tapped). This is the part that fixes the duplicate lines.</p>
+<div class="crm">
+  <div class="case">
+    <div class="ctag">Today · <b>session started on the calendar</b></div>
+    <div class="lrow"><span><span class="chip warm">Warm</span></span><div><b>Marcus Hale</b> · inquiry Dec 18<p class="bad">Still open. The notes are stuck here.</p></div></div>
+    <div class="lrow"><span><span class="chip booked">Booked</span></span><div><b>Marcus Hale</b> · from calendar · EL<p class="bad">Second line, blank notes.</p></div></div>
+  </div>
+  <div class="case">
+    <div class="ctag">After · <b>one line</b></div>
+    <div class="lrow"><span><span class="chip booked">Booked</span></span><div><b>Marcus Hale</b> · inquiry Dec 18 · booked from calendar · EL<p class="good">The original lead, notes intact, tied to the session.</p></div></div>
+  </div>
+</div>
+
+<div class="rules">
+  <div class="case">
+    <div class="ctag"><b>Small rules</b></div>
+    <ul>
+      <li><b>Copied once.</b> After that the session's notes and the lead's notes are separate boxes. No syncing.</li>
+      <li><b>Never overwrites.</b> If someone already typed in Booking Notes, the lead's notes are added underneath, not swapped in.</li>
+      <li><b>Two or more open leads for one client:</b> a short list to pick from (above). It never guesses.</li>
+      <li><b>Open lead</b> means Uncontacted, Hot, Warm or Cold. Booked and DNB leads are left alone.</li>
+    </ul>
+  </div>
+  <div class="case">
+    <div class="ctag"><b>Does not change</b></div>
+    <ul>
+      <li><b>Start Booking</b> from the CRM works exactly as it does now.</li>
+      <li>A session with <b>no lead anywhere</b> still writes its own Booked line, as it does now.</li>
+      <li>Booking Notes stay <b>internal</b>. Never on the work order PDF.</li>
+      <li>No new page, no new button on the rail.</li>
+    </ul>
+  </div>
+</div>
+
+</body>
+</html>
