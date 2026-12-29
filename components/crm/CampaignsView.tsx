@@ -63,6 +63,9 @@ type Slice = 'all' | 'opened' | 'clicked' | 'bounced' | 'unsubscribed' | 'nothin
 /** Vercel refuses a request body much past this. */
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 const BOX_H = 580
+// The flyer text box starts with this as real text (Eli, Dec 29): he should not
+// have to retype the greeting each time. [First Name] is swapped per person on send.
+const GREETING = 'Hi [First Name],\n\n'
 const ACOLS = 'minmax(0,72px) minmax(0,1.7fr) minmax(0,1.1fr) 70px 84px 84px 80px 78px 104px'
 const PCOLS = 'minmax(0,1.2fr) minmax(0,1.6fr) 110px minmax(0,1.2fr)'
 
@@ -215,7 +218,7 @@ export function CampaignsView({ contacts, monthLabel, today, profile, startList,
   const [pictures, setPictures] = useState<File[]>([])
   const [flyerPic, setFlyerPic] = useState<File | null>(null)
   const [headline, setHeadline] = useState('')
-  const [lines, setLines] = useState('')
+  const [lines, setLines] = useState(GREETING)
   const [btnLabel, setBtnLabel] = useState('')
   const [btnUrl, setBtnUrl] = useState('')
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -280,6 +283,7 @@ export function CampaignsView({ contacts, monthLabel, today, profile, startList,
       fd.set('html', htmlFile); bytes += htmlFile.size
       for (const f of pictures) { fd.append('images', f); bytes += f.size }
     } else {
+      if (!lines.trim() || lines.trim() === GREETING.trim()) { setProblem('Add a few lines of text.'); return }
       fd.set('headline', headline); fd.set('body', lines); fd.set('button_label', btnLabel); fd.set('button_url', btnUrl)
       if (flyerPic) { setBusy('build'); const small = await shrinkPicture(flyerPic); fd.set('image', small); bytes += small.size }
       else if (draft?.imageUrl) fd.set('image_url', draft.imageUrl)
@@ -326,7 +330,7 @@ export function CampaignsView({ contacts, monthLabel, today, profile, startList,
     if (err) { setProblem(err); return }
     // Sent: clear the builder and show the campaign in the archive.
     setDraft(null); setStale(false); setTestTo(null); setSubject(''); setHtmlFile(null); setPictures([]); setFlyerPic(null)
-    setHeadline(''); setLines(''); setBtnLabel(''); setBtnUrl(''); setAdded([]); setRemoved([]); setFind(''); setLater(false); setAt('')
+    setHeadline(''); setLines(GREETING); setBtnLabel(''); setBtnUrl(''); setAdded([]); setRemoved([]); setFind(''); setLater(false); setAt('')
     setMode('archive'); setOpenId(id)
   }
 
@@ -473,7 +477,7 @@ export function CampaignsView({ contacts, monthLabel, today, profile, startList,
                 </label>
                 <input className="c-input c-inset2" style={field} value={headline} placeholder="Headline" onChange={e => { setHeadline(e.target.value); touched() }} aria-label="Headline" />
                 <textarea className="c-textarea c-inset2" style={{ fontSize: 14, lineHeight: 1.5, resize: 'none', height: 96 }} value={lines}
-                  placeholder={'Hi [First Name],\n\nA few lines of real text.'} onChange={e => { setLines(e.target.value); touched() }} aria-label="Text" />
+                  placeholder="A few lines of real text." onChange={e => { setLines(e.target.value); touched() }} aria-label="Text" />
                 <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.4fr)', gap: 10 }}>
                   <input className="c-input c-inset2" style={field} value={btnLabel} placeholder="Button words" onChange={e => { setBtnLabel(e.target.value); touched() }} aria-label="Button words" />
                   <input className="c-input c-inset2" style={field} value={btnUrl} placeholder="Button link" onChange={e => { setBtnUrl(e.target.value); touched() }} aria-label="Button link" />

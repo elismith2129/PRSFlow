@@ -98,7 +98,10 @@ export function stripUnsafe(html: string): string {
     .replace(/<base\b[^>]*>/gi, '')
 }
 
-const FOOTER = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px"><tr><td align="center" style="padding:16px 12px 24px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#777777">${esc(STUDIO_POSTAL)}<br><a href="${UNSUB_TOKEN}" style="color:#777777;text-decoration:underline">Unsubscribe</a></td></tr></table>`
+// CAN-SPAM asks a commercial email to say it is an ad. One footer line does it
+// (Eli, Dec 29: add the line, leave the Unsubscribe link as it is).
+export const AD_NOTICE = "You're receiving this promotional email because you've been in touch with Paramount Recording Studios."
+const FOOTER = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px"><tr><td align="center" style="padding:16px 12px 24px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#777777">${esc(AD_NOTICE)}<br>${esc(STUDIO_POSTAL)}<br><a href="${UNSUB_TOKEN}" style="color:#777777;text-decoration:underline">Unsubscribe</a></td></tr></table>`
 
 /** Add the address and the unsubscribe link, once, just before </body>. */
 export function withFooter(html: string): string {

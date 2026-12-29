@@ -31,10 +31,17 @@ Mock and rulings: `docs/design-refs/campaigns-options.html`.
 - [ ] **The Texting view is unmounted (v1.63.1).** A STOP taken by phone has nowhere to be recorded until it is back. Remount `TextingListView` before any texting is built. *(Dec 28)*
 - [ ] **Run the Dec 28 test batch.** Nothing here was run against live data. First check: Everyone reads about 2,125 and the tab number about 46. *(Dec 28)*
 - [x] ~~Run the campaigns SQL~~ Ran Dec 29, read-back 9 / 2 / 13 / 1.
-- [ ] **Vercel: set `NEXT_PUBLIC_APP_URL`** to the live address if it is not already (unsubscribe links use it), then redeploy. *(Dec 28)*
-- [ ] **Resend hookup for results:** add a webhook to `/api/resend-webhook` (delivered, opened, clicked, bounced, complained, failed), put its signing secret in Vercel as `RESEND_WEBHOOK_SECRET`, turn on open and click tracking for the domain. Until then results read 0. *(Dec 28)*
+- [x] ~~Vercel: set `NEXT_PUBLIC_APP_URL`~~ Done by Eli Dec 29, redeployed.
+- [x] ~~Resend hookup for results~~ Done by Eli Dec 29: webhook, `RESEND_WEBHOOK_SECRET`, open and click tracking on `links.paramountrecording.com` (Pixelgate added the CNAME, verified 2:10 PM).
 - [ ] **Check the Resend plan's allowance** before a list of 2,000. Out of quota stops the send part-way and leaves the rest queued (Finish sending resumes). *(Dec 28)*
-- [ ] **FIRST REAL USE: send to one or two addresses.** v1.65.0 has not run end to end. Flyer, test, a list of one or two, unsubscribe, check the archive. The eight Campaigns items in the Dec 28 test batch. *(Dec 28)*
+- [x] ~~First real use~~ Dec 29, Eli: flyer, test, send to one, unsubscribe over a tracked link. Worked.
+- [ ] **Still not run:** Upload HTML with pictures, schedule 15 minutes out, schedule and cancel, the nudge cron, a send over 100, and whether Delivered / Opened / Clicked count in the archive. *(Dec 29)*
+- [ ] **Vercel says "DNS Change Recommended"** on prsflow.paramountrecording.com. Eli asked to be reminded. Click the amber button, send what it shows, and it goes to Pixelgate. Advisory; the site works. *(Dec 29)*
+- [ ] **Can Resend leave the Unsubscribe link untracked?** With click tracking on it goes through `links.paramountrecording.com`. Claude owes Eli an answer before the first big send. *(Dec 29)*
+- [ ] **Overseas contacts.** The setup follows US law. Canada and Europe generally want permission first; a lawyer's question if the list has many. *(Dec 29)*
+- [ ] **A put-back-on-the-list button.** Done by hand in SQL on Dec 29 for Eli's own address. Not built. *(Dec 29)*
+- [ ] **Resend Forge:** revisit when it supports open and click tracking. *(Dec 29)*
+- [ ] **Flyer headline above the picture?** Eli: leave the order for now. *(Dec 29)*
 - [ ] **Eli to confirm the footer address:** 6245 Santa Monica Blvd, Los Angeles, CA 90038 (`STUDIO_POSTAL`, `lib/campaignEmail.ts`). It prints on every campaign. *(Dec 28)*
 - [ ] **Delete two dead files** at the next cleanup: `components/crm/CampaignsPanel.tsx` (unmounted) and the body of `app/api/send-campaign/route.ts` (410 stub). Needs the delete prompt. *(Dec 28)*
 - [x] ~~Run the audience + schedule SQL~~ Ran Dec 29 in the same box.

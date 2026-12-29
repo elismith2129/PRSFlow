@@ -381,6 +381,25 @@ See the "Security hardening" Decisions Log subsection for what shipped. Original
 
 ## 4. Session Notes
 
+### December 29, 2026 (afternoon) — The first real campaign send, and what it shook out (v1.65.1)
+
+Eli worked through the four setup items himself: `NEXT_PUBLIC_APP_URL` and `RESEND_WEBHOOK_SECRET` in Vercel (redeployed), the Resend webhook, open and click tracking with the tracking name `links`. Pixelgate added the CNAME within the half hour. Then the first real run: a flyer, the test, a send to one address, unsubscribe. "wow worked really well!"
+
+**What went wrong on the way.**
+- Vercel asked for a two-step code on saving a variable and Eli did not know where his authenticator was. He found it. Vercel requires an authenticator for everyone by Jan 20, 2027.
+- **Claude told Eli emails would go out normally while the tracking record was pending. Wrong in effect:** Resend verified the record at 2:10 PM and started rewriting links at once, and Eli's Mac had already looked the name up before it existed, so every link, Unsubscribe included, read "site can't be reached" on his network. It worked on his phone over cellular. Only a network that asked before the record existed is affected. Lesson: with click tracking on, the Unsubscribe link depends on the tracking name.
+- The test email's unsubscribe page has no button on purpose; the real one does. Proven with a real send.
+- The real email landed in Gmail's Promotions tab. Normal for a flyer with an unsubscribe link; not spam.
+
+**Eli's rulings.**
+- Flyer text box keeps "Hi [First Name]," as real text: "so i dont have to type that top part each time."
+- Add the line that says the email is promotional; leave the Unsubscribe link alone; leave the flyer order alone "for now."
+- Tracking over Forge (Claude's call, Eli did not object): the opened and clicked counts are part of the metrics he asked for.
+
+**By hand, in SQL.** Eli unsubscribed srv2129@gmail.com as the test, then removed that one row from `email_suppressions` to put himself back. There is no re-subscribe button yet.
+
+**Parked.** Vercel shows "DNS Change Recommended" on prsflow.paramountrecording.com; Eli asked to be reminded. Advisory, the site works.
+
 ### December 29, 2026 — The backup that grew out of its address (v1.64.2 hotfix)
 
 Eli: "real quick, the backups are failing … on github." Two screenshots later: the JSON backup step passes; the readable Google Sheet step fails with "fetchInvoices returned nothing but work_orders has 511 rows."

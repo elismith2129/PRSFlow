@@ -57,7 +57,7 @@ export const TEST_BATCHES: TestBatch[] = [
   {
     id: 'dec-28-2026-contacts',
     title: 'Contacts, campaigns, and the menu without drop-downs',
-    version: 'v1.65.0',
+    version: 'v1.65.1',
     date: 'Dec 28, 2026',
     intro: "Eli checks these. One Menu item needs a manager or billing login.",
     items: [
@@ -145,6 +145,16 @@ export const TEST_BATCHES: TestBatch[] = [
         id: 'v1650-nudge', area: 'Campaigns',
         what: 'The nudge line shows and Skip clears it',
         how: "On the Campaigns tab a line says the nudge is due, with a number. Tap Start: New campaign opens with Reached out last month picked. Go back and tap Skip: the line goes away until next month.",
+      },
+      {
+        id: 'v1651-greeting', area: 'Campaigns',
+        what: 'The flyer text box starts with the greeting',
+        how: "Contacts, Campaigns tab, New campaign, Flyer. The text box already reads Hi [First Name], and you can type under it. Tap Build the email with nothing under it: it asks for a few lines of text.",
+      },
+      {
+        id: 'v1651-adline', area: 'Campaigns',
+        what: 'The footer says the email is promotional',
+        how: "Build any email and look at the bottom of the preview. Above the studio address one line says you are receiving this promotional email because you have been in touch with Paramount Recording Studios. Unsubscribe is still under the address.",
       },
       {
         id: 'v1640-flat', area: 'Menu',

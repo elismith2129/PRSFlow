@@ -20,6 +20,30 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 ---
 
+## v1.65.1 — Campaigns after the first real send: the ad line, and the flyer greeting — Dec 29, 2026
+
+**Why.** Eli ran the first real send (flyer, test, one person, unsubscribe) on Dec 29 and it worked. Two things came out of it. He asked "i want to make sure that we are completely legal in california": the FTC's CAN-SPAM checklist asks a commercial email to say it is an ad, and nothing in ours did. And the flyer text box showed "Hi [First Name]," as grey example text that vanished on typing: "it should retain the first part with the name yeah?"
+
+**What.**
+- `lib/campaignEmail.ts`: new `AD_NOTICE`, one line in the footer above the postal address on every campaign email (upload and flyer). The Unsubscribe link is unchanged (Eli: "you can leave unsubscribe button alone").
+- `components/crm/CampaignsView.tsx`: the flyer text box starts with `GREETING` ("Hi [First Name]," and a blank line) as real text, and resets to it on a new campaign. Build refuses a flyer whose text is only the greeting.
+- Flyer order (picture, headline, text, button) left as is: Eli, "leave the order for now."
+
+**Migrations.** None.
+
+**Watch-outs.**
+- **A draft built before this push keeps its old footer.** Rebuild it (Build the email) to pick up the ad line.
+- **Resend click tracking rewrites every link, the Unsubscribe link included,** to go through `links.paramountrecording.com` (CNAME to `links2.resend-dns.com`, added by Pixelgate Dec 29, verified 2:10 PM). If that record is ever removed, every link in every campaign breaks. The `List-Unsubscribe` header does not pass through it. Not yet checked: whether Resend can leave one link untracked.
+- **Tracking is on for the whole domain,** so the app's other mail from info@paramountrecording.com (memos, inquiry alerts) is tracked too.
+- **Resend Forge:** the dashboard offers to move the domain. Forge does not support open and click tracking yet; leave it until it does.
+- **US law only.** Canada and Europe generally want permission first. Nothing in the app separates overseas contacts.
+
+**Checked.** tsc 0, selftest PASS. Not seen in a browser by Claude. Proven by Eli on Dec 29 against v1.65.0: flyer build, test email, send to one, tracked link, unsubscribe page and button. Not yet run: Upload HTML, schedule, cancel, the nudge cron, a send over 100.
+
+**Files.** `lib/campaignEmail.ts`, `components/crm/CampaignsView.tsx`.
+
+---
+
 ## v1.65.0 — Campaigns: upload or flyer, test, send, unsubscribe, results, and the monthly nudge — Dec 28, 2026
 
 **Why.** Eli: "ok lets keep going and finish this build." Stages 2 to 4 of the campaigns rework (mock `docs/design-refs/campaigns-options.html`). Until now a campaign was plain text, to a list the browser built from leads only, with no unsubscribe link, no test and one row of sent / failed.
