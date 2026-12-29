@@ -381,6 +381,46 @@ See the "Security hardening" Decisions Log subsection for what shipped. Original
 
 ## 4. Session Notes
 
+### December 28, 2026 — Contacts: the email list fills itself (v1.63.0, stage 1 of 4)
+
+Eli asked how to send a campaign, then: "i want to make this much more clear as far as my growing lists of people. right now it has outdated UI and isnt very clear. we built this early on and ive never used it." Wants: a clear list of contacts with filters, a clear sign of incomplete accounts, an archive of past campaigns with metrics, email only for now, and to design the email elsewhere and upload it.
+
+**The bigger point he made, which set the design.** "for large email blasts, just having the email is the most important thing. client accounts need to be accurate for booking, but not necessarily for the campaigns." / "categories are important if we have them, but not necessarily. im finding its really difficult to get my staff to do this correctly." / "having my staff 'fix' accounts is proving to never happen." So nothing in this build depends on a person tagging or fixing anything. The list is derived, and so are the groupings.
+
+**Counted before designing (four read-only queries Eli ran, Dec 28).** 4,651 lead rows, 3,272 with an email, 2,076 unique. 889 client accounts and 188 label contacts add only 49 emails leads do not already have: 2,125 people in all. 1,379 leads have no email (1,142 phone only). 71 clients have no email on the account, 46 none anywhere. Of the 188 clients with a booking in 180 days, 21 lack an email, 8 fixable from their own booking or lead, 13 truly missing. Bookings with no client account in 180 days: 438, and NONE is a confirmed session made in PRSFlo (254 are old-calendar imports; the rest open hours, tours, tech, tenant). 0 opt-outs, because there has never been an unsubscribe link. Conclusion put to Eli and accepted: there is no contacts cleanup project. The data is sound; the page was the problem.
+
+**Rulings (mock `docs/design-refs/campaigns-options.html`).**
+- "i like B": nine ready-made lists, no filter builder. Option A (combinable filters) rejected.
+- **DNB is DID NOT BOOK, and those people are in.** "these should def be in ... owners call." Claude's first mock left them off as "do not book", and so did CampaignsPanel since July. Both wrong. The app has no do-not-book flag.
+- The monthly nudge: a first-timer who booked also gets it ("yes"); "we'll just blast once a month"; "maybe a reminder that goes to me to build and do because ill need to do a html"; the offer "figure this out later ... i didnt mean automatic like that". Claude's first nudge drawing (reusable template, auto code, a did-it-work table) was over-built and is gone. The nudge is a ninth list plus a reminder to Eli.
+- Pictures: Eli was going to upload a PDF and asked what is most stable. Answer given and accepted ("sure give me both options"): not a PDF (attachment, filtered, no metrics) and not one big picture (blank where images are blocked). HTML with real text, pictures hosted by the app. Two ways in: upload HTML with its picture files, or a "flyer" (one picture plus typed headline, lines and button).
+- The Squarespace list "should be the same as what we have here". Nothing to import.
+- **House rule, same message:** "i want to move away from everything built in the app having a little sentence that explains it. i like the '?' little button thing so if you need to learn. but keeps things cleaner." Now in CLAUDE.md.
+
+**Built in this stage.** `lib/contacts.ts` (pure: one row per email from clients, client_contacts, leads, bookings; the nine lists; clients with no email) and the Contacts view on /texting. Nothing is stored; there is no contacts table. The only write is a client's email from the missing-email list, where an address found on that client's own booking or inquiry is offered in the box and saved only on click. CampaignsPanel stops dropping DNB.
+
+**Claude's calls, for Eli to overrule.**
+- A "client" is an email on a client account or its contacts, on a lead linked to an account, or on a lead whose status is booked. A booked lead with no account counts as a client and its `session_date` is its last session.
+- "Active" is a confirmed / lockout / tenant booking card in the last 180 days, or one coming up. Lapsed is every other client, including an account that never had a session.
+- The nudge list leaves off exactly one group: people already known before last month who booked from last month's inquiry. Calendar-made leads count as reaching out, so a first-timer booked straight onto the calendar is on it.
+- Each card's number leaves out unsubscribed people; they stay in the table, dimmed.
+- The tab count for missing emails is quiet, not red: it is not a "needs you now".
+- `Hint` opens downward when its "?" is near the top of the window. A long tip on a page title ran off the screen.
+
+**Rejected.** A SQL view or RPC for the list (the device shell cannot reach Supabase, so it could not be tested; the TypeScript version was run against sample rows and the send route can share it). Requiring an email on a new lead (about 3 in 10 inquiries are phone only; forcing it on a call gets fake addresses). A silent backfill of client emails (offered in the box instead; nothing is written without a click).
+
+**Not done yet (stages 2 to 4, on the TODO).** Upload + flyer + test send + unsubscribe link; metrics from Resend; the nudge reminder. Until stage 2 the old Campaigns tab is still the only way to send, still plain text with no unsubscribe link.
+
+### December 22, 2026 — The red lines come off Eli's page (v1.62.1)
+
+Eli, from his phone, with the dashboard showing "Fernando missed ADP runner timecards — covering 10 days", "…valley checks — covering 9 days", "…office stock — covering 5 days": "i want to remove the notifications i get for the staff at the top of my page, the flo box thats always red, its just not useful."
+
+**What was done.** Only that. The three kinds of red duty line are tagged and left out of Eli's own statement; the "N things need you today" tally is re-counted without them. Everything else about duties is as it was.
+
+**The real point he raised, not acted on.** "probably need to think about how effective these things are for my staff since they're not using them. for instance the valley checks has now been moved to another staff member and its less structured." A line that is red every day is not an alert, it is wallpaper, and the 10-day backlog says the duty card is not being ticked, which is not the same as the work not being done. Valley checks are assigned in the app to the manager seat while a different person now does them. Options put to Eli; nothing changed until he rules.
+
+**Claude's calls.** Kept the data alarms and the COD-balance line red on his page (they are not about staff duties). Left the green "cleared all duties" and "Tomorrow:" lines alone. Did not touch the AI briefing or Full briefing.
+
 ### December 21, 2026 (later) — A way in from the phone, and holds that wait for Save (v1.62.0)
 
 Eli: "second build: want to be able to add bookings to the cal on the phone."

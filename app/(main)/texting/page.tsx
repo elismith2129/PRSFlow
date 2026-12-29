@@ -1,9 +1,15 @@
 'use client'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase, Lead } from '@/lib/supabase'
 import { STARTER_TAGS } from '@/lib/tags'
 import { TextingListView } from '@/components/crm/TextingListView'
 import { CampaignsPanel } from '@/components/crm/CampaignsPanel'
+import { ContactsView } from '@/components/crm/ContactsView'
+import { buildContacts, CtBooking, CtClient, CtPerson } from '@/lib/contacts'
+import { dbResult } from '@/lib/db'
+import { getLocalToday } from '@/lib/time'
+import { useClientsVersion } from '@/hooks/useClientsVersion'
+import { Hint } from '@/components/ui/Hint'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { useUserProfile } from '@/hooks/useUserProfile'
 import { useWebInquiries } from '@/components/notifications/WebInquiryProvider'
@@ -24,7 +30,39 @@ import { PageTop } from '@/components/layout/PageTop'
  *
  * Wears the shared page top (components/layout/PageTop) since 2026-10-13; the
  * search bar feeds the texting list.
+ *
+ * CONTACTS (v1.63.0, 2026-12-28) is the third view: one row per email, built
+ * by lib/contacts.ts from clients, client_contacts, leads and bookings, in
+ * nine ready-made lists, plus the list of client accounts with no email. This
+ * page owns those four reads and their realtime; ContactsView only draws. The
+ * number on the Contacts tab is client accounts with no email. Sending still
+ * goes through the old Campaigns tab until the upload-and-send build lands.
  */
+
+type Tab = 'texting' | 'contacts' | 'campaigns'
+
+// A bare select stops at 1,000 rows. Every read here is paged to the end and
+// reports its error, so a failed page can never quietly shorten a list.
+async function readAll<T>(
+  label: string,
+  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: Parameters<typeof dbResult>[1] }>,
+): Promise<T[] | null> {
+  const out: T[] = []
+  const BATCH = 1000
+  for (let from = 0; ; from += BATCH) {
+    const { data, error } = await page(from, from + BATCH - 1)
+    if (!dbResult(label, error)) return null
+    const rows = (data || []) as T[]
+    out.push(...rows)
+    if (rows.length < BATCH) return out
+  }
+}
+
+const HINTS: Record<Tab, string> = {
+  texting: 'Everyone who said yes to promotional texts. Nothing here sends anything yet.',
+  contacts: 'One row per email, built from client accounts, label contacts, inquiries and the calendar. Nobody tags anyone. Active: a session in the last 6 months or one coming up. Never booked includes Did Not Book. Reached out last month: first-timers plus anyone who did not book. Counts leave out unsubscribed people. The number on this tab is client accounts with no email.',
+  campaigns: 'Pick who, write the email, send. Did Not Book people are included unless you pick statuses.',
+}
 export default function TextingPage() {
   // Carved surfaces paint their own ground — same mount/unmount marker as /crm.
   useEffect(() => {
@@ -39,7 +77,7 @@ export default function TextingPage() {
   // leads change. Campaigns builds its recipient list from leads; never open a
   // second leads channel for it.
   const { leadsVersion } = useWebInquiries()
-  const [tab, setTab] = useState<'texting' | 'campaigns'>('texting')
+  const [tab, setTab] = useState<Tab>('texting')
   const [query, setQuery] = useState('')
   const [leads, setLeads] = useState<Lead[]>([])
 
@@ -63,6 +101,63 @@ export default function TextingPage() {
   }, [])
   useEffect(() => { if (isEli) load() }, [isEli, load, leadsVersion])
 
+  // ── Contacts: the three other reads ─────────────────────────────────────
+  // clients ride the app's shared channel (useClientsVersion); client_contacts
+  // and bookings get one channel each here. A booking save writes several
+  // cards at once, so the re-read waits for the burst to end.
+  const clientsVersion = useClientsVersion()
+  const [clients, setClients] = useState<CtClient[]>([])
+  const [people, setPeople] = useState<CtPerson[]>([])
+  const [bookings, setBookings] = useState<CtBooking[]>([])
+  const [contactsReady, setContactsReady] = useState(false)
+
+  const loadClients = useCallback(async () => {
+    const rows = await readAll<CtClient>('Loading clients for contacts', (a, b) => supabase
+      .from('clients').select('id, type, name, fname, lname, email, phone, tags, email_opt_out, all_star, created_at')
+      .order('id').range(a, b))
+    if (rows) setClients(rows)
+    return !!rows
+  }, [])
+  const loadPeople = useCallback(async () => {
+    const rows = await readAll<CtPerson>('Loading label contacts', (a, b) => supabase
+      .from('client_contacts').select('id, client_id, fname, lname, email')
+      .order('id').range(a, b))
+    if (rows) setPeople(rows)
+    return !!rows
+  }, [])
+  const loadBookings = useCallback(async () => {
+    const rows = await readAll<CtBooking>('Loading sessions for contacts', (a, b) => supabase
+      .from('bookings').select('client_id, work_order_id, start_date, status, session_type, email')
+      .not('client_id', 'is', null)
+      .order('id').range(a, b))
+    if (rows) setBookings(rows)
+    return !!rows
+  }, [])
+
+  useEffect(() => { if (isEli) loadClients() }, [isEli, loadClients, clientsVersion])
+  useEffect(() => {
+    if (!isEli) return
+    let live = true
+    Promise.all([loadPeople(), loadBookings()]).then(() => { if (live) setContactsReady(true) })
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const later = (fn: () => void) => () => { if (timer) clearTimeout(timer); timer = setTimeout(fn, 1500) }
+    const ch1 = supabase.channel('texting-client-contacts')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'client_contacts' }, () => { loadPeople() })
+      .subscribe()
+    const ch2 = supabase.channel('texting-bookings')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, later(() => { loadBookings() }))
+      .subscribe()
+    return () => { live = false; if (timer) clearTimeout(timer); supabase.removeChannel(ch1); supabase.removeChannel(ch2) }
+  }, [isEli, loadPeople, loadBookings])
+
+  // The day the lists are worked out for. Read on every render, so a tab left
+  // open overnight rolls over the next time anything on the page changes.
+  const today = getLocalToday()
+  const built = useMemo(
+    () => buildContacts({ leads, clients, people, bookings, today }),
+    [leads, clients, people, bookings, today],
+  )
+
   // Render nothing until the profile resolves, so the page never flashes its
   // contents to someone before the gate closes.
   if (profileLoading) return null
@@ -81,19 +176,39 @@ export default function TextingPage() {
       {/* Counter-zoomed like the CRM page: 0.9 × 1/0.9 = 1, so the page top is
           the same size here as everywhere. Goes when the 90% zoom goes. */}
       <div style={isMobile ? { flexShrink: 0 } : { zoom: 1 / 0.9, flexShrink: 0 }}>
-        <PageTop<'texting' | 'campaigns'>
+        <PageTop<Tab>
           crumb="CRM"
           title="Texting & campaigns"
-          search={tab === 'texting' ? { value: query, onChange: setQuery, placeholder: 'Search the text list — name, email, phone…' } : undefined}
-          views={[{ key: 'texting', label: 'Texting' }, { key: 'campaigns', label: 'Campaigns' }]}
+          hint={<Hint tip={HINTS[tab]} />}
+          search={tab === 'texting' ? { value: query, onChange: setQuery, placeholder: 'Search the text list — name, email, phone…' }
+            : tab === 'contacts' ? { value: query, onChange: setQuery, placeholder: 'Search contacts — name or email…' }
+            : undefined}
+          views={[
+            { key: 'texting', label: 'Texting' },
+            { key: 'contacts', label: 'Contacts', count: built.missing.length || null, title: built.missing.length ? `${built.missing.length} client accounts have no email` : undefined },
+            { key: 'campaigns', label: 'Campaigns' },
+          ]}
           view={tab}
-          onView={setTab}
+          onView={k => { setQuery(''); setTab(k) }}
         />
       </div>
 
       {tab === 'texting' && (
         <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
           <TextingListView search={query} />
+        </div>
+      )}
+
+      {tab === 'contacts' && (
+        <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
+          <ContactsView
+            contacts={built.contacts}
+            missing={built.missing}
+            monthLabel={built.monthLabel}
+            search={query}
+            loading={!contactsReady}
+            onChanged={loadClients}
+          />
         </div>
       )}
 

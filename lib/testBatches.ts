@@ -55,6 +55,74 @@ export type TestBatch = {
 
 export const TEST_BATCHES: TestBatch[] = [
   {
+    id: 'dec-28-2026-contacts',
+    title: 'Contacts: nine lists and clients with no email',
+    version: 'v1.63.0',
+    date: 'Dec 28, 2026',
+    intro: "Only Eli can check these. The page is Texting & campaigns, under CRM.",
+    items: [
+      {
+        id: 'v1630-open', area: 'Contacts',
+        what: 'The Contacts view opens and the Everyone number is about 2,125',
+        how: "Open Texting & campaigns and tap Contacts. Nine boxes show, each with a number. Everyone should read close to 2,125.",
+      },
+      {
+        id: 'v1630-lists', area: 'Contacts',
+        what: 'Tapping a box changes the list underneath',
+        how: "Tap Active clients, then Never booked. The rows change each time and the count beside the list name matches the number in the box.",
+      },
+      {
+        id: 'v1630-dnb', area: 'Contacts',
+        what: 'A Did Not Book person is on Never booked',
+        how: "Pick a lead you know is marked DNB and has an email. Tap Never booked and type their name in the search bar at the top. They are there.",
+      },
+      {
+        id: 'v1630-active', area: 'Contacts',
+        what: 'A client who was in last week is on Active clients',
+        how: "Tap Active clients and search a client who had a session in the last week. They show with the right last session date.",
+      },
+      {
+        id: 'v1630-missing', area: 'Contacts',
+        what: 'The no-email list opens and is about 46 long',
+        how: "On Contacts, tap the button on the right that says how many clients have no email. A list opens with recent clients at the top.",
+      },
+      {
+        id: 'v1630-save', area: 'Contacts',
+        what: 'Saving an email takes the client off the list',
+        how: "On the no-email list, type a real email for one client and press Save. The row goes and the number drops by one. Open that client in the CRM: the email is on the account.",
+      },
+      {
+        id: 'v1630-hint', area: 'Contacts',
+        what: 'The ? explains the page and is readable',
+        how: "Tap the ? beside the page title on the Contacts view. The whole tip is on the screen, not cut off at the top.",
+      },
+    ],
+  },
+  {
+    id: 'dec-22-2026-quiet-statement',
+    title: "Eli's dashboard drops the missed-duty lines",
+    version: 'v1.62.1',
+    date: 'Dec 22, 2026',
+    intro: "Only Eli can check the first two. The third needs a manager or billing login.",
+    items: [
+      {
+        id: 'v1621-gone', area: 'Dashboard',
+        what: "No red 'missed' lines on Eli's dashboard",
+        how: "Log in as Eli and open the dashboard. The Flo briefing at the top has no lines that say someone missed a duty.",
+      },
+      {
+        id: 'v1621-count', area: 'Dashboard',
+        what: 'The grey line under the briefing matches what is shown',
+        how: "Still as Eli: the last grey line does not say '6 things need you today' when no red lines are showing. It says All clear, or names the review queue.",
+      },
+      {
+        id: 'v1621-others', area: 'Dashboard',
+        what: 'A manager still sees their own missed duties',
+        how: "Log in as a manager with a duty left undone. Their dashboard briefing still shows it in red.",
+      },
+    ],
+  },
+  {
     id: 'dec-21-2026-phone-add',
     title: 'Add from the phone, and holds wait for Save',
     version: 'v1.62.0',

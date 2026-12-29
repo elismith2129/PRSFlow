@@ -36,8 +36,10 @@ export function CampaignsPanel({ leads, allTags, profile }: {
     if (l.email_opt_out) return false
     if (!l.email) return false
     if (segStatuses.length > 0 && !segStatuses.includes(l.status)) return false
-    // exclude dead/DNB unless explicitly selected
-    if (segStatuses.length === 0 && l.status === 'dead') return false
+    // DNB ('dead') means DID NOT BOOK, and those people are wanted on a blast
+    // (Eli, 2026-12-28: "these should def be in"). Until v1.63.0 this dropped
+    // them unless the DNB chip was ticked, on a misreading of the label. The
+    // app has no "do not book" flag; email_opt_out is the only suppression.
     if (segBilling && l.billing !== segBilling) return false
     if (segTags.length > 0 && !segTags.every(t => (l.tags || []).includes(t))) return false
     return true
@@ -127,7 +129,7 @@ export function CampaignsPanel({ leads, allTags, profile }: {
               )
             })}
           </div>
-          {segStatuses.length === 0 && <div style={{ fontSize: 10, color: 'var(--c-fg-3)', fontFamily: 'Inter', marginTop: 5 }}>All statuses (except Dead)</div>}
+          {segStatuses.length === 0 && <div style={{ fontSize: 10, color: 'var(--c-fg-3)', fontFamily: 'Inter', marginTop: 5 }}>All statuses</div>}
         </div>
 
         {/* Billing */}

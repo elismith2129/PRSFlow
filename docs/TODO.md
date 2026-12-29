@@ -5,6 +5,26 @@ says what's still owed. Add when something is parked, strike when it ships
 (move it to the CHANGELOG), and date every line so stale items are obvious.
 Newest at the top of each group.*
 
+## Contacts and campaigns rework (Dec 28, v1.63.0 = stage 1 of 4)
+
+Mock and rulings: `docs/design-refs/campaigns-options.html`.
+
+- [ ] **Run the Dec 28 test batch.** Nothing here was run against live data. First check: Everyone reads about 2,125 and the tab number about 46. *(Dec 28)*
+- [ ] **Do not send a big blast from the Campaigns tab yet.** It is still plain text with no unsubscribe link and no test send. Stage 2 replaces it. *(Dec 28)*
+- [ ] **Stage 2: send.** New campaign in three boxes (who / the email / test then send). Two ways in: upload HTML with its picture files, or a flyer (one picture plus typed headline, lines and button). The app hosts the pictures, adds the unsubscribe link and address, and builds the list on the server with `lib/contacts.ts`. Needs a migration (campaign rows, unsubscribe, picture storage). *(Dec 28)*
+- [ ] **Stage 3: metrics.** Resend reports delivered / opened / clicked / bounced back to the app; the archive shows them per campaign with the people behind each number. Bounced addresses are switched off. Needs a Resend webhook set up by Eli. *(Dec 28)*
+- [ ] **Stage 4: the monthly nudge reminder.** On the 1st, an email to Eli with the Reached out last month count, plus a line at the top of Campaigns until he sends or skips. Eli to confirm email + line, or one of the two. *(Dec 28)*
+- [ ] **Eli to rule on Claude's list definitions** (PROJECT_LOG Dec 28, "Claude's calls"): who counts as a client, Active = 180 days or upcoming, who the nudge leaves off. *(Dec 28)*
+- [ ] **Parked by Eli:** the nudge's discount ("figure this out later"). When there is one, staff apply it as the existing work-order discount. *(Dec 28)*
+- [ ] **Sweep older pages for explaining sentences** and move them behind the "?" (new house rule, Dec 28). The Texting list still has one under its header. Not done here: one change at a time. *(Dec 28)*
+- [ ] **Opt-in or opt-out for business lists** (the Nov 16 item under Business registration) gets decided in stage 2, with the unsubscribe link. *(Dec 28)*
+
+## Are the staff duties working? (Dec 22, raised by Eli)
+
+- [ ] **Eli to rule on the duty list.** The red miss lines are off his page (v1.62.1), but the duties still run and still go red for the manager. He says staff are not using them. Before changing anything, run the completion-rate query Claude gave in chat (Dec 22) to see which duties are actually ticked. *(Dec 22)*
+- [ ] **Valley checks moved to another staff member** and are "less structured" now. In the app they are still a manager-seat duty, so they will read as missed forever. Reassign the duty, change what it asks for, or retire it. *(Dec 22)*
+- [ ] **Not changed:** the 8:50 AI briefing and the Full briefing window can still mention a staff miss to Eli. Say if those should go quiet too. *(Dec 22)*
+
 ## Add from the phone + holds wait for Save (Dec 21, v1.62.0)
 
 - [ ] **Run the Dec 21 phone test batch** on a real phone and on desktop. Not run against live data. *(Dec 21)*

@@ -564,7 +564,16 @@ export default function DashboardPage() {
   // no room" from the owner while a tech — who has no duty lines — saw them.
   // A data failure outranks queue pressure: anomalies always show, then up
   // to three of the rest.
-  const alertsAll = (myDay?.briefing.bullets ?? []).filter(b => b.alert)
+  // ELI'S OWN STATEMENT LEAVES OUT THE STAFF DUTY-MISS LINES (Eli, 2026-12-22:
+  // "i want to remove the notifications i get for the staff at the top of my
+  // page, the flo box thats always red, its just not useful"). Three red
+  // "Fernando missed…" lines every day stopped being news. Only on his own
+  // view: viewing as a seat still shows that seat its own misses, the manager
+  // and billing still see theirs, and Full briefing still has the whole
+  // record. Data alarms (a session with no work order, a booking with no
+  // room) and the COD-balance line are not duty lines and stay.
+  const hideDutyMisses = isEli && effectiveView === 'eli'
+  const alertsAll = (myDay?.briefing.bullets ?? []).filter(b => b.alert && !(hideDutyMisses && b.duty))
   const alertLines = ownerLite ? [] : [...alertsAll.filter(b => b.anomaly), ...alertsAll.filter(b => !b.anomaly).slice(0, 3)]
   // THE REVIEW LINE (Eli, 2026-09-07 — "Monday: he's got a ton from the
   // weekend; prioritize getting the WOs reviewed and ready for approval").
@@ -580,6 +589,15 @@ export default function DashboardPage() {
     ? (approvals.length > 0
       ? `${approvals.length} work order${approvals.length === 1 ? '' : 's'} waiting on your approval.`
       : 'Nothing needs you today.')
+    // composeBriefing's own synopsis counts the duty misses ("6 things need
+    // you today — start with the longest backlog"), so with those lines gone
+    // the tally is re-counted here from what is actually on the page.
+    : hideDutyMisses
+      ? (!myDay ? '…'
+        : alertsAll.length > 1 ? `${alertsAll.length} things need you today.`
+        : alertsAll.length === 1 ? 'One thing needs you today.'
+        : reviewLine ? 'Nothing is on fire. The review queue is the one thing building.'
+        : 'All clear.')
     : (myDay?.briefing.synopsis ?? '…')
   const landedNames = Array.from(new Set(landed.map(l => l.client)))
   const landedLine = landedNames.length > 0

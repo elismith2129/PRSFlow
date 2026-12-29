@@ -680,6 +680,38 @@ const PETTY_STEPS=[
 // to whoever built it, it doesn't belong here.
 const VERSIONS=[
   {
+    ver:'v1.63.0', date:'Dec 28, 2026',
+    headline:'Contacts: the email list builds itself.',
+    desc:'Texting & campaigns has a new Contacts view: everyone the studio can email, in nine ready-made lists.',
+    changes:[
+      'Contacts shows one row per person, built from client accounts, label contacts and inquiries. Nobody has to tag anyone.',
+      'Nine lists keep themselves up to date: Everyone, All clients, Active clients, Lapsed clients, Labels, COD clients, Filming and events, Never booked, Reached out last month.',
+      'The number on the Contacts tab is client accounts with no email. Open it, type the email, Save.',
+      'Did Not Book people are now included in campaigns.',
+      'The page explains itself behind the "?" beside the title instead of in sentences on the page.',
+    ],
+    affects:'Eli only. The page is his.',
+    dev:[
+      'lib/contacts.ts (pure) derives one Contact per email from clients, client_contacts, leads and bookings; nothing is stored and there is no migration.',
+      'components/crm/ContactsView.tsx draws the nine lists and the missing-email list; the only write is clients.email, on Save.',
+      'The /texting page owns the reads (paged past 1,000, through dbResult) and two new channels, texting-client-contacts and texting-bookings.',
+      'CampaignsPanel no longer drops status dead when no chip is ticked. Sending is otherwise unchanged: plain text, no unsubscribe link. Stage 2 replaces it.',
+      'Hint opens downward when its "?" is near the top of the window.',
+      'Not run against live data. Compare Everyone with 2,125 and the tab number with 46.',
+    ],
+  },
+  {
+    ver:'v1.62.1', date:'Dec 22, 2026',
+    headline:'Eli\'s dashboard is quieter.',
+    desc:'The red missed-duty lines no longer show at the top of Eli\'s own dashboard.',
+    changes:[
+      'Eli\'s briefing at the top of the dashboard no longer lists missed staff duties.',
+      'Nothing changes for anyone else. Your own duties and your own briefing are the same.',
+    ],
+    affects:'Eli only.',
+    dev:['FloBullet.duty tags the red duty lines in composeBriefing; app/(main)/page.tsx filters them when isEli and viewing as himself, and re-counts the synopsis. No migration.'],
+  },
+  {
     ver:'v1.62.0', date:'Dec 21, 2026',
     headline:'Add a booking from your phone. Nothing is booked until you press Save.',
     desc:'The phone calendar has an Add button on every room, and a new booking only goes on the calendar when it is saved.',

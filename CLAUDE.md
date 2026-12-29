@@ -20,6 +20,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - **A mock that shows same-row boxes at different heights is wrong before it is reviewed.** Check it at the heaviest and the emptiest realistic load before showing it.
   - First applied under this rule: the Daily Ops studio cards (Oct 2026 rework) — the only things that vary per card are the missed-work-order badges and the studio's tasks, and both scroll inside the card.
 
+- **NO EXPLAINING SENTENCES ON A PAGE. THE EXPLANATION GOES BEHIND THE "?". (Eli, 2026-12-28: "i want to move away from everything built in the app having a little sentence that explains it. i like the '?' little button thing so if you need to learn. but keeps things cleaner.")** This is PageTop's rule 5 promoted to a house rule for everything on the page, not only the title.
+  - No caption under a header, no "this list grows as…" line, no note under a table. A label, a number and a button are the page.
+  - What a thing means goes in a `<Hint tip="…" />` (`components/ui/Hint.tsx`): on the page title through `PageTop`'s `hint`, or beside the one thing it explains. A hover `title` may repeat it.
+  - A warning that stops a mistake (a confirm, a red "NOT saved") is not an explanation and stays visible.
+  - Mocks follow the same rule: do not draw note lines the build will not have.
+  - First built under it: the Contacts view (v1.63.0). Older pages still carry sentences; move them when the page is next touched.
+
 ## Standing Architecture Rules
 
 ### The Work Order IS the booking (July 2026 rebuild — read docs/WO-SPEC.md first)

@@ -65,7 +65,7 @@ export function Hint({ tip }: { tip: string }) {
   const on = useHints()
   const markerRef = useRef<HTMLSpanElement>(null)
   // Tip position, measured from the marker at open. null = closed.
-  const [pos, setPos] = useState<{ left: number; bottom: number } | null>(null)
+  const [pos, setPos] = useState<{ left: number; bottom?: number; top?: number } | null>(null)
   const open = pos !== null
 
   // Tap-anywhere-else closes the tip (phones have no hover); so does any
@@ -97,17 +97,20 @@ export function Hint({ tip }: { tip: string }) {
         if (open) { setPos(null); return }
         const r = markerRef.current?.getBoundingClientRect()
         if (!r) return
-        setPos({
-          left: Math.min(Math.max(8, r.left - 12), window.innerWidth - TIP_W - 8),
-          bottom: window.innerHeight - r.top + 7,
-        })
+        // A "?" near the top of the window (a page title) has no room above
+        // it, and a long tip opened upward ran off the screen. There it opens
+        // downward instead (2026-12-28). Everywhere else: upward, as before.
+        const left = Math.min(Math.max(8, r.left - 12), window.innerWidth - TIP_W - 8)
+        setPos(r.top < 300
+          ? { left, top: r.bottom + 7 }
+          : { left, bottom: window.innerHeight - r.top + 7 })
       }}
     >
       ?
       {open && createPortal(
         <span
           className="c-hint-tip"
-          style={{ position: 'fixed', left: pos.left, bottom: pos.bottom, width: TIP_W }}
+          style={{ position: 'fixed', left: pos.left, bottom: pos.top === undefined ? pos.bottom : 'auto', top: pos.top, width: TIP_W }}
           onClick={e => e.stopPropagation()}
         >{tip}</span>,
         document.body,

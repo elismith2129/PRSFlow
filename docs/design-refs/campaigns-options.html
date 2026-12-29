@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRSFlo — Contacts and campaigns</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- CONTACTS AND CAMPAIGNS (Eli, 2026-12-28).
+     "i want to make this much more clear as far as my growing lists of people. right now it has
+     outdated UI and isnt very clear. we built this early on and ive never used it."
+     Wants: "clear list of contacts with filters. clear indication of uncomplete accounts. clear
+     archive of past campaigns and their metrics. for now no texting just email."
+     "ideally id make the campaign elsewhere and then upload."
+     "i think right now its not solid as far as determining the contacts and the segments. ie.
+     labels, COD, filming etc."
+     Then the bigger point: "for large email blasts, just having the email is the most important
+     thing. client accounts need to be accurate for booking, but not necessarily for the
+     campaigns." / "we need to make sure that our clients are getting these and not just random
+     leads" / "categories are important if we have them, but not necessarily. im finding its
+     really difficult to get my staff to do this correctly." / "having my staff 'fix' accounts is
+     proving to never happen."
+
+     Found in the code (v1.62.0): CampaignsPanel builds its list from the leads table only;
+     filters are lead status, billing and free-typed tags; plain text email, no unsubscribe link,
+     no test send, no confirm step; email_campaigns stores sent/failed only.
+
+     Counted in the live database, 2026-12-28 (Eli ran four read-only queries):
+       - 4,651 lead rows, 3,272 with an email, 2,076 unique emails. 1,379 no email (1,142 phone only).
+       - 889 client accounts, 188 label contacts. 71 clients have no email on the account, 46 have
+         none anywhere (not on a label contact either).
+       - Clients + label contacts add 49 emails that leads do not already have. 2,125 unique total.
+       - 188 clients had a booking in the last 180 days: 21 no email, 8 of those fixable from a
+         booking or lead, 13 truly missing.
+       - Bookings with no client account in 180 days: 438, none of them confirmed sessions made in
+         PRSFlo (254 are old-calendar imports, the rest open hours / tours / tech / tenant).
+       - 0 leads opted out (there has never been an unsubscribe link).
+
+     Direction this mock draws: nothing depends on staff tagging. The list fills itself from every
+     email the app sees; the filters come from what people did (booked or not, label or COD,
+     session type, last session). Tags stay as a bonus.
+
+     Numbers on this page: 2,125 / 889 / 843 / 46 / 13 / 8 / 1,142 are real. Every other count,
+     every name and every campaign is made up for the drawing.
+
+     Rulings (Eli, 2026-12-28), round 1:
+       - "loks great. i like B." Ready-made lists, no filter builder. Option A (four rows of
+         combinable filters) REJECTED and removed from this file.
+       - DNB in the app means DID NOT BOOK (status 'dead'), not "do not book". "these should def
+         be in ... owners call." Round 1 of this mock (Claude's misreading) left them off, and so
+         does today's CampaignsPanel unless the status is ticked. Both wrong. The app has no
+         "do not book" flag at all.
+       - Big blasts: "ill likely just include everyone."
+       - NEW ASK: "a regular, heres all the people that reached out that were first time or did
+         not book and send them an email with discount code. once a month or something, so a very
+         clear hey heres your monthly nudge people. this is automatic almost. my other campaigns
+         go out for holidays, new rooms, specials, new initiatives etc."
+         Drawn as section 4. Claude's calls in that drawing, not yet ruled: one click to send
+         (prepares itself on the 1st), each person gets it once, one code per month.
+     Rulings (Eli, 2026-12-28), round 2. Claude's round-1 nudge box (a reusable template, an
+     auto-filled monthly code, a "did it work / booked" table) REJECTED as over-built:
+       1. A first-timer who DID book also gets the nudge: "yes".
+       2. How many times: "not too worried, we'll just blast once a month." No per-person
+          tracking. Whoever is on the list that month gets it.
+       3. "maybe a reminder that goes to me to build and do because ill need to do a html."
+       4. The offer: "figure this out later. the monthly will be catered to whats going on so i
+          didnt mean automatic like that."
+     So the nudge is two small things: a ninth ready-made list (Reached out last month) and a
+     reminder to Eli on the 1st. It is sent through the normal New campaign boxes. Claude's call,
+     not ruled: the reminder is an email to Eli plus a line at the top of the Campaigns tab.
+     Rulings (Eli, 2026-12-28), round 3:
+       - Pictures: "you tell me whats going to make this most stable? i was just going to upload
+         my PDF or something." Claude's answer: not a PDF, not one big picture; HTML with real
+         text and the app hosting the pictures; two ways in (HTML upload, and a "flyer": one
+         picture plus typed headline, lines and button). Eli: "sure give me both options."
+       - "square space list should be the same as what we have here." Nothing to import.
+       - HOUSE RULE: "i want to move away from everything built in the app having a little
+         sentence that explains it. i like the '?' little button thing." The note lines drawn
+         in this mock are NOT built; each view's explanation is the "?" by the page title.
+     Built: stage 1 as v1.63.0 (the contact lists and clients with no email). The cards in the
+     build carry a name and a number only, no rule line. Stages 2 to 4 are on the TODO. -->
+<style>
+:root{--c-bg:#0b0a09;--c-fg:#f2efe7;--c-wash:rgba(242,239,231,.06);--c-wash2:rgba(242,239,231,.12);--c-chip-ink:#1c2626;
+  --c-st-hot:#ff5a4d;--c-st-warm:#ffa94d;--c-st-booked:#43dfae;--c-st-cold:#7fb2ff;--c-fg-2:rgba(242,239,231,.72);--c-fg-3:rgba(242,239,231,.45);
+  --c-srf:#151412;--c-softsh:0 2px 5px rgba(0,0,0,.25),0 8px 22px rgba(0,0,0,.22)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--c-bg);color:var(--c-fg);font-family:Inter,-apple-system,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;padding:24px 16px 80px;max-width:1180px;margin:0 auto}
+h1{font-family:'Archivo Black',sans-serif;font-size:20px;font-weight:400}
+.lede{font-size:13px;color:var(--c-fg-2);margin:4px 0 14px;max-width:860px}
+.lede b,.why b{color:var(--c-fg)}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:8px}
+.fact{background:var(--c-srf);border-radius:14px;padding:12px 14px;height:104px;box-shadow:var(--c-softsh)}
+.fact .n{font-family:'Archivo Black',sans-serif;font-size:26px;letter-spacing:-.02em;line-height:1.1}
+.fact .t{font-size:12px;color:var(--c-fg-2);margin-top:4px;line-height:1.35}
+.fact.bad .n{color:var(--c-st-warm)}
+.part{margin:40px 0 6px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.part h2{font-family:'Archivo Black',sans-serif;font-size:16px;font-weight:400}
+.pick{font:800 9.5px Inter;letter-spacing:.08em;text-transform:uppercase;background:var(--c-st-booked);color:var(--c-chip-ink);border-radius:99px;padding:4px 10px}
+.why{font-size:12.5px;color:var(--c-fg-2);margin:2px 0 14px;max-width:860px}
+/* the page frame */
+.screen{background:var(--c-srf);border-radius:14px;box-shadow:var(--c-softsh);padding:16px 18px 18px;min-width:0}
+.ptop{display:flex;align-items:baseline;gap:22px;border-bottom:1px solid var(--c-wash2);margin-bottom:14px;flex-wrap:wrap}
+.ptop .ttl{font-family:'Archivo Black',sans-serif;font-size:15px;padding-bottom:9px}
+.ptop .tab{font:600 12.5px Inter;color:var(--c-fg-3);padding-bottom:9px;white-space:nowrap}
+.ptop .tab.on{color:var(--c-fg);box-shadow:inset 0 -2px 0 var(--c-fg)}
+.ptop .tab .dot{display:inline-block;font:800 9px Inter;background:var(--c-st-warm);color:var(--c-chip-ink);border-radius:99px;padding:1px 6px;margin-left:5px;vertical-align:1px}
+.bar{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.inp{background:var(--c-wash2);border-radius:8px;padding:8px 11px;font-size:12.5px;color:var(--c-fg-3);flex:1;min-width:200px}
+.inp.fill{color:var(--c-fg)}
+.count{font-size:12px;color:var(--c-fg-2);white-space:nowrap}
+.count b{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:20px;color:var(--c-fg);margin-right:5px;letter-spacing:-.02em}
+.btn{font:800 11px Inter;background:var(--c-fg);color:var(--c-bg);border-radius:99px;padding:8px 14px;white-space:nowrap;display:inline-block}
+.btn.ghost{background:var(--c-wash2);color:var(--c-fg)}
+.btn.sm{padding:5px 10px;font-size:10px}
+.filters{display:grid;grid-template-columns:104px 1fr;gap:7px 10px;align-items:center;margin-bottom:14px}
+.fl{font:400 9px 'Archivo Black',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--c-fg-3)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.fc{font:600 11.5px Inter;color:var(--c-fg-2);border-radius:99px;padding:4px 11px;box-shadow:inset 0 0 0 1px var(--c-wash2);white-space:nowrap}
+.fc.on{background:var(--c-fg);color:var(--c-bg);box-shadow:none}
+.fc small{font:500 10px 'DM Mono',monospace;opacity:.65;margin-left:4px}
+/* tables: one fixed height, rows scroll inside */
+.tbl{background:var(--c-bg);border-radius:10px;box-shadow:0 0 0 1px var(--c-wash2);overflow:auto}
+.tbl.h1{height:258px}.tbl.h2{height:222px}.tbl.h3{height:214px}
+.tr{display:grid;gap:10px;align-items:center;padding:0 12px;height:36px;border-top:1px solid var(--c-wash);font-size:12.5px;min-width:720px}
+.tr.hd{position:sticky;top:0;background:var(--c-bg);border-top:0;font:800 9px Inter;letter-spacing:.1em;text-transform:uppercase;color:var(--c-fg-3);height:30px;z-index:1}
+.tr>div{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr .mono{font:500 11px 'DM Mono',monospace;color:var(--c-fg-2)}
+.tr .dim{color:var(--c-fg-3)}
+.c-contacts{grid-template-columns:1.25fr 1.6fr 76px 78px 96px 92px 96px}
+.c-missing{grid-template-columns:1.2fr 1fr 110px 1.5fr 70px}
+.c-arch{grid-template-columns:70px 1.7fr 1.1fr 64px 76px 74px 70px 70px 84px}
+.c-who{grid-template-columns:1.2fr 1.6fr 100px 1fr}
+.chip{font:800 8.5px Inter;letter-spacing:.06em;text-transform:uppercase;border-radius:5px;padding:2px 6px;color:var(--c-chip-ink);white-space:nowrap;display:inline-block}
+.chip.client{background:var(--c-st-booked)}.chip.lead{background:var(--c-st-cold)}.chip.warn{background:var(--c-st-warm)}.chip.bad{background:var(--c-st-hot)}
+.chip.line{background:none;color:var(--c-fg-3);box-shadow:inset 0 0 0 1px var(--c-wash2)}
+.star{color:var(--c-st-warm)}
+.note{font-size:11.5px;color:var(--c-fg-3);margin-top:10px}
+.note b{color:var(--c-fg-2)}
+/* B: ready-made lists */
+.lists{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.lcard{background:var(--c-bg);border-radius:12px;box-shadow:0 0 0 1px var(--c-wash2);padding:11px 12px;height:104px;display:flex;flex-direction:column}
+.lcard.on{box-shadow:0 0 0 2px var(--c-fg)}
+.lcard .nm{font:700 12.5px Inter}
+.lcard .n{font-family:'Archivo Black',sans-serif;font-size:24px;letter-spacing:-.02em;line-height:1.15}
+.lcard .r{font-size:11px;color:var(--c-fg-3);line-height:1.3;margin-top:auto}
+/* missing email */
+.alert{display:flex;align-items:center;gap:12px;background:rgba(255,169,77,.12);box-shadow:inset 0 0 0 1px rgba(255,169,77,.45);border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:12px;flex-wrap:wrap}
+.alert b{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:18px;color:var(--c-st-warm)}
+.alert span{flex:1;min-width:220px;color:var(--c-fg-2)}
+.alert span.btn{flex:none;min-width:0;color:var(--c-fg)}
+.grp{font:800 9px Inter;letter-spacing:.1em;text-transform:uppercase;color:var(--c-st-warm);padding:0 12px;height:26px;display:flex;align-items:center;background:var(--c-wash);min-width:720px}
+.grp.dim{color:var(--c-fg-3)}
+.ein{background:var(--c-wash2);border-radius:6px;padding:4px 8px;font-size:12px;color:var(--c-fg-3)}
+.ein.fill{color:var(--c-fg)}
+/* new campaign */
+.steps{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:12px}
+.scard{background:var(--c-bg);border-radius:12px;box-shadow:0 0 0 1px var(--c-wash2);padding:13px 14px;height:388px;display:flex;flex-direction:column;min-width:0;overflow:auto}
+.snum{font:400 9px 'Archivo Black',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--c-fg-3);margin-bottom:8px}
+.snum b{color:var(--c-fg);font-weight:400}
+.big{font-family:'Archivo Black',sans-serif;font-size:30px;letter-spacing:-.025em;line-height:1.1}
+.sub{font-size:12px;color:var(--c-fg-2);margin-bottom:10px}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:6px 0;border-top:1px solid var(--c-wash)}
+.kv span{color:var(--c-fg-2)}.kv b{font:500 11.5px 'DM Mono',monospace}
+.drop{border:1.5px dashed var(--c-wash2);border-radius:10px;padding:9px 11px;font-size:12px;display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.drop .f{font:600 11px 'DM Mono',monospace;color:var(--c-st-booked);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prev{flex:1;min-height:0;background:#f4f1ea;border-radius:8px;overflow:hidden;color:#1d1b18;display:flex;flex-direction:column}
+.prev .hero{background:#2b3a55;color:#fff;padding:14px 14px 12px;font:800 15px Inter;line-height:1.2}
+.prev .hero small{display:block;font:500 10px Inter;opacity:.75;letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px}
+.prev .bd{padding:10px 14px;font-size:11.5px;line-height:1.45;flex:1}
+.prev .cta{display:inline-block;background:#2b3a55;color:#fff;font:700 10.5px Inter;border-radius:5px;padding:5px 10px;margin-top:7px}
+.prev .ft{background:#e6e1d6;padding:7px 14px;font-size:9.5px;color:#5b564d;line-height:1.4}
+.prev .ft u{color:#2b3a55}
+.auto{font:700 9px Inter;letter-spacing:.06em;text-transform:uppercase;color:var(--c-st-booked);margin-top:8px}
+.ok{display:flex;gap:8px;font-size:12px;padding:6px 0;border-top:1px solid var(--c-wash);color:var(--c-fg-2)}
+.ok i{font-style:normal;color:var(--c-st-booked);font-weight:800}
+.ok.todo i{color:var(--c-fg-3)}
+.sendbox{margin-top:auto;padding-top:10px;display:flex;flex-direction:column;gap:7px}
+.sendbox .btn{text-align:center;padding:10px 14px}
+.sendbox .btn.off{opacity:.35}
+/* archive detail */
+.detail{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:14px 0 12px}
+.m{background:var(--c-bg);border-radius:12px;box-shadow:0 0 0 1px var(--c-wash2);padding:10px 12px;height:84px}
+.m .n{font-family:'Archivo Black',sans-serif;font-size:22px;letter-spacing:-.02em;line-height:1.15}
+.m .p{font:500 10.5px 'DM Mono',monospace;color:var(--c-fg-3)}
+.m .t{font:800 9px Inter;letter-spacing:.1em;text-transform:uppercase;color:var(--c-fg-3);margin-bottom:3px}
+.m.good .n{color:var(--c-st-booked)}.m.bad .n{color:var(--c-st-hot)}
+.dh{display:flex;align-items:baseline;gap:12px;margin-top:18px;flex-wrap:wrap}
+.dh b{font-size:13.5px}.dh span{font:500 11px 'DM Mono',monospace;color:var(--c-fg-3)}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.rules .screen{font-size:12.5px}
+.rules h3{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:13px;margin-bottom:8px}
+.rules li{margin:0 0 7px 16px;color:var(--c-fg-2)}
+.rules li b{color:var(--c-fg)}
+@media(max-width:900px){.facts{grid-template-columns:1fr 1fr}.lists{grid-template-columns:1fr 1fr}.steps,.rules{grid-template-columns:1fr}.detail{grid-template-columns:repeat(3,1fr)}.filters{grid-template-columns:1fr}.scard{height:auto}}
+</style>
+</head>
+<body>
+
+<h1>Contacts and campaigns</h1>
+<p class="lede">The idea: <b>nobody tags or fixes anything.</b> Every email the app sees lands on one list by itself, and the filters come from what people actually did: booked or not, label or COD, what kind of session, how long ago. The four totals below are your real numbers from today. The smaller counts, names and campaigns in the drawings are made up.</p>
+
+<div class="facts">
+  <div class="fact"><div class="n">2,125</div><div class="t">people you can email today, one row each, repeats removed</div></div>
+  <div class="fact"><div class="n">843 <span style="font-size:14px;color:var(--c-fg-3)">of 889</span></div><div class="t">client accounts already have an email on file</div></div>
+  <div class="fact bad"><div class="n">46</div><div class="t">client accounts with no email anywhere. 13 of them had a session in the last 6 months</div></div>
+  <div class="fact"><div class="n">1,142</div><div class="t">inquiries with a phone only. Not on this list; that is the texting list for later</div></div>
+</div>
+
+<!-- ============ 1B ============ -->
+<div class="part"><h2>1 · The contact lists</h2><span class="pick">Your pick · B</span></div>
+<p class="why">No filters. Nine lists the app keeps up to date by itself; click one to see who is in it, then email it. <b>Did-not-book people are in</b>: they sit in Everyone and Never booked. Only unsubscribed and bounced addresses are skipped.</p>
+
+<div class="screen">
+  <div class="ptop"><span class="ttl">Texting &amp; campaigns</span><span class="tab">Texting</span><span class="tab on">Contacts<span class="dot">46</span></span><span class="tab">Campaigns</span></div>
+  <div class="lists">
+    <div class="lcard"><div class="nm">Everyone</div><div class="n">2,125</div><div class="r">Every email the app has</div></div>
+    <div class="lcard"><div class="nm">All clients</div><div class="n">843</div><div class="r">Has a client account</div></div>
+    <div class="lcard on"><div class="nm">Active clients</div><div class="n">175</div><div class="r">A session in the last 6 months</div></div>
+    <div class="lcard"><div class="nm">Lapsed clients</div><div class="n">668</div><div class="r">No session in 6 months or more</div></div>
+    <div class="lcard"><div class="nm">Labels</div><div class="n">212</div><div class="r">Billing accounts, with their A&amp;Rs and admins</div></div>
+    <div class="lcard"><div class="nm">COD clients</div><div class="n">631</div><div class="r">Pay-as-you-go accounts</div></div>
+    <div class="lcard"><div class="nm">Filming and events</div><div class="n">94</div><div class="r">Asked about or booked a shoot or event</div></div>
+    <div class="lcard"><div class="nm">Never booked</div><div class="n">1,282</div><div class="r">Inquired, no session yet. Did-not-book included</div></div>
+    <div class="lcard"><div class="nm">Reached out last month <span class="chip lead" style="margin-left:4px">Nudge</span></div><div class="n">121</div><div class="r">First-timers, and anyone who did not book</div></div>
+  </div>
+  <div class="bar">
+    <div class="inp">Search inside Active clients</div>
+    <div class="count"><b>175</b>people</div>
+    <span class="btn">Email this list</span>
+  </div>
+  <div class="tbl h3">
+    <div class="tr hd c-contacts"><div>Name</div><div>Email</div><div>Who</div><div>Billing</div><div>Last session</div><div>Sessions</div><div>Email status</div></div>
+    <div class="tr c-contacts"><div><span class="star">★</span> Dana Whitlock</div><div class="mono">dana@whitlockmusic.co</div><div><span class="chip client">Client</span></div><div>COD</div><div class="mono">Dec 19</div><div class="mono">14</div><div class="dim">OK</div></div>
+    <div class="tr c-contacts"><div>Priya Nair <span class="dim">· Halcyon Records</span></div><div class="mono">priya.nair@halcyonrecords.com</div><div><span class="chip client">Client</span></div><div>Label</div><div class="mono">Dec 16</div><div class="mono">31</div><div class="dim">OK</div></div>
+    <div class="tr c-contacts"><div>Rico Alvarado</div><div class="mono">ricoalv@gmail.com</div><div><span class="chip client">Client</span></div><div>COD</div><div class="mono">Dec 12</div><div class="mono">3</div><div class="dim">OK</div></div>
+    <div class="tr c-contacts"><div>Owen Brandt <span class="dim">· Halcyon Records</span></div><div class="mono">ap@halcyonrecords.com</div><div><span class="chip client">Client</span></div><div>Label</div><div class="mono">Dec 16</div><div class="mono">31</div><div class="dim">OK</div></div>
+    <div class="tr c-contacts"><div>Tasha Bell</div><div class="mono">tashabellmgmt@gmail.com</div><div><span class="chip client">Client</span></div><div>COD</div><div class="mono">Dec 04</div><div class="mono">7</div><div><span class="chip line">Unsubscribed</span></div></div>
+    <div class="tr c-contacts"><div>Jun Park</div><div class="mono">jun@lowtidesound.com</div><div><span class="chip client">Client</span></div><div>COD</div><div class="mono">Nov 28</div><div class="mono">2</div><div class="dim">OK</div></div>
+  </div>
+</div>
+
+<!-- ============ 2 ============ -->
+<div class="part"><h2>2 · Clients with no email</h2></div>
+<p class="why">The orange number on the Contacts tab opens this. Working clients sit at the top. Type the email in the box and the row leaves the list. <b>The app fills in what it can first</b>: 8 of your working clients have an email on a booking or lead that never made it onto the account.</p>
+
+<div class="screen">
+  <div class="ptop"><span class="ttl">Texting &amp; campaigns</span><span class="tab">Texting</span><span class="tab on">Contacts<span class="dot">46</span></span><span class="tab">Campaigns</span></div>
+  <div class="alert"><b>46</b><span>client accounts have no email, so they get nothing you send. 13 of them had a session in the last 6 months.</span><span class="btn ghost sm">Back to all contacts</span></div>
+  <div class="tbl h2">
+    <div class="tr hd c-missing"><div>Client</div><div>Phone</div><div>Last session</div><div>Email</div><div></div></div>
+    <div class="grp">Had a session in the last 6 months · 13</div>
+    <div class="tr c-missing"><div>Dre Fontaine</div><div class="mono">(323) 555-0118</div><div class="mono">Dec 20</div><div><div class="ein fill">dre@fontainesound.com</div></div><div><span class="btn sm">Save</span></div></div>
+    <div class="tr c-missing"><div>Kayla Moreno</div><div class="mono">(818) 555-0164</div><div class="mono">Dec 11</div><div><div class="ein">Type the email</div></div><div><span class="btn ghost sm">Save</span></div></div>
+    <div class="tr c-missing"><div>Northgate Publishing</div><div class="mono">(310) 555-0190</div><div class="mono">Nov 30</div><div><div class="ein">Type the email</div></div><div><span class="btn ghost sm">Save</span></div></div>
+    <div class="tr c-missing"><div>Andre Voss</div><div class="mono dim">no phone either</div><div class="mono">Nov 14</div><div><div class="ein">Type the email</div></div><div><span class="btn ghost sm">Save</span></div></div>
+    <div class="grp dim">Older clients · 33</div>
+    <div class="tr c-missing"><div>Lena Abara</div><div class="mono">(213) 555-0107</div><div class="mono">Apr 02</div><div><div class="ein">Type the email</div></div><div><span class="btn ghost sm">Save</span></div></div>
+  </div>
+  <p class="note">This is the only "fix it" list on the page, and it only ever shows clients. Inquiries with no email are left alone.</p>
+</div>
+
+<!-- ============ 3 ============ -->
+<div class="part"><h2>3 · New campaign · upload the email you made elsewhere</h2></div>
+<p class="why">Three boxes, left to right. You design the email wherever you like, save it as an HTML file, and drop it in. The app shows it exactly as it will arrive and <b>will not let you send to the list until you have sent yourself a test.</b></p>
+
+<div class="screen">
+  <div class="ptop"><span class="ttl">Texting &amp; campaigns</span><span class="tab">Texting</span><span class="tab">Contacts<span class="dot">46</span></span><span class="tab on">Campaigns</span></div>
+  <div class="steps">
+    <div class="scard">
+      <div class="snum"><b>1</b> · Who gets it</div>
+      <div class="big">175</div>
+      <div class="sub">Active clients · a session in the last 6 months</div>
+      <div class="kv"><span>On the list</span><b>179</b></div>
+      <div class="kv"><span>Unsubscribed, left off</span><b>3</b></div>
+      <div class="kv"><span>Bounced before, left off</span><b>1</b></div>
+      <div class="kv"><span>Will be sent</span><b>175</b></div>
+      <div class="sendbox"><span class="btn ghost">See the 175</span><span class="btn ghost">Pick another list</span></div>
+    </div>
+    <div class="scard">
+      <div class="snum"><b>2</b> · The email</div>
+      <div class="drop"><span class="f">january-studio-specials.html</span><span class="btn ghost sm">Replace</span></div>
+      <div class="inp fill" style="flex:none;margin-bottom:8px">January rates at Paramount, this month only</div>
+      <div class="prev">
+        <div class="hero"><small>Paramount Recording</small>January in the big rooms</div>
+        <div class="bd">Hi Dana, we have open days in Studio A and C through the end of the month. Returning clients get the weekday block rate.<br><span class="cta">See open days</span></div>
+        <div class="ft">Paramount Recording Studios · 6245 Santa Monica Blvd, Los Angeles, CA 90038<br><u>Unsubscribe</u></div>
+      </div>
+      <div class="auto">Added by the app: first name, address line, unsubscribe link</div>
+    </div>
+    <div class="scard">
+      <div class="snum"><b>3</b> · Test, then send</div>
+      <div class="ok"><i>✓</i>File uploaded and readable</div>
+      <div class="ok"><i>✓</i>Subject line filled in</div>
+      <div class="ok"><i>✓</i>Unsubscribe link and address present</div>
+      <div class="ok"><i>✓</i>All 4 pictures load</div>
+      <div class="ok todo"><i>○</i>Test sent to you</div>
+      <div class="sendbox">
+        <span class="btn">Send a test to eli@paramountrecording.com</span>
+        <span class="btn off">Send to 175 people</span>
+        <div class="note" style="margin:0">The send button wakes up after a test. It then asks once: "Send to 175 people?"</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 4 nudge ============ -->
+<div class="part"><h2>4 · The monthly nudge</h2><span class="pick">Simplified · your rulings</span></div>
+<p class="why">Two small things, nothing automatic about the email itself. <b>A list</b> that fills itself (Reached out last month, in section 1) and <b>a reminder to you on the 1st</b>. You make that month's email around whatever is going on, then send it through the same three boxes as any other campaign.</p>
+
+<div class="screen">
+  <div class="ptop"><span class="ttl">Texting &amp; campaigns</span><span class="tab">Texting</span><span class="tab">Contacts<span class="dot">46</span></span><span class="tab on">Campaigns</span></div>
+  <div class="steps" style="grid-template-columns:1fr 1fr">
+    <div class="scard" style="height:236px">
+      <div class="snum"><b>In your inbox</b> · the 1st, 9:00 AM</div>
+      <div class="prev" style="flex:none">
+        <div class="bd"><b>Time for the January nudge</b><br>121 people reached out in December: first-timers, and anyone who did not book. Make this month's email, then upload it.<br><span class="cta">Open campaigns</span></div>
+      </div>
+      <div class="note">Goes to you only. No one else is reminded.</div>
+    </div>
+    <div class="scard" style="height:236px">
+      <div class="snum"><b>At the top of Campaigns</b> · until you send or skip</div>
+      <div class="alert" style="background:rgba(127,178,255,.12);box-shadow:inset 0 0 0 1px rgba(127,178,255,.45);margin-bottom:0"><b style="color:var(--c-st-cold)">121</b><span>January nudge is due. These people reached out in December.</span></div>
+      <div class="sendbox"><span class="btn">Start the January nudge</span><span class="btn ghost">Skip January</span></div>
+      <div class="note"><b>Start</b> opens New campaign with the list already picked. You drop in the HTML, send a test, send.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 4 ============ -->
+<div class="part"><h2>5 · Past campaigns and how they did</h2></div>
+<p class="why">Every send, newest first, with the same six numbers. Click a row to see the people behind each number. <b>Clicks are solid. Opens are a rough number</b>, because Apple Mail marks many emails as opened whether or not anyone read them.</p>
+
+<div class="screen">
+  <div class="ptop"><span class="ttl">Texting &amp; campaigns</span><span class="tab">Texting</span><span class="tab">Contacts<span class="dot">46</span></span><span class="tab on">Campaigns</span></div>
+  <div class="bar">
+    <div class="inp">Search a subject</div>
+    <span class="btn">New campaign</span>
+  </div>
+  <div class="tbl" style="height:186px">
+    <div class="tr hd c-arch"><div>Sent</div><div>Subject</div><div>Went to</div><div>People</div><div>Delivered</div><div>Opened</div><div>Clicked</div><div>Bounced</div><div>Unsubscribed</div></div>
+    <div class="tr c-arch" style="background:var(--c-wash)"><div class="mono">Jan 06</div><div>January rates at Paramount, this month only</div><div class="dim">Active clients</div><div class="mono">175</div><div class="mono">172</div><div class="mono">58%</div><div class="mono">12%</div><div class="mono">3</div><div class="mono">1</div></div>
+    <div class="tr c-arch"><div class="mono">Jan 01</div><div><span class="chip lead">Nudge</span> January nudge: new year, open days</div><div class="dim">Reached out last month</div><div class="mono">121</div><div class="mono">117</div><div class="mono">41%</div><div class="mono">12%</div><div class="mono">4</div><div class="mono">2</div></div>
+    <div class="tr c-arch"><div class="mono">Nov 18</div><div>Shoot at Paramount: the rooms on camera</div><div class="dim">Filming and events</div><div class="mono">94</div><div class="mono">92</div><div class="mono">51%</div><div class="mono">17%</div><div class="mono">2</div><div class="mono">0</div></div>
+    <div class="tr c-arch"><div class="mono">Oct 21</div><div>New room: Studio D is open</div><div class="dim">Everyone</div><div class="mono">2,125</div><div class="mono">2,031</div><div class="mono">34%</div><div class="mono">4%</div><div class="mono">94</div><div class="mono">27</div></div>
+  </div>
+
+  <div class="dh"><b>January rates at Paramount, this month only</b><span>Jan 06 · 10:02 AM · sent by Eli · Active clients</span></div>
+  <div class="detail">
+    <div class="m"><div class="t">Sent</div><div class="n">175</div></div>
+    <div class="m"><div class="t">Delivered</div><div class="n">172</div><div class="p">98%</div></div>
+    <div class="m"><div class="t">Opened</div><div class="n">100</div><div class="p">58% · rough</div></div>
+    <div class="m good"><div class="t">Clicked</div><div class="n">21</div><div class="p">12%</div></div>
+    <div class="m bad"><div class="t">Bounced</div><div class="n">3</div><div class="p">switched off</div></div>
+    <div class="m"><div class="t">Unsubscribed</div><div class="n">1</div></div>
+  </div>
+  <div class="chips" style="margin-bottom:10px"><span class="fc">Opened<small>100</small></span><span class="fc on">Clicked<small>21</small></span><span class="fc">Bounced<small>3</small></span><span class="fc">Unsubscribed<small>1</small></span><span class="fc">Did nothing<small>71</small></span></div>
+  <div class="tbl" style="height:146px">
+    <div class="tr hd c-who"><div>Name</div><div>Email</div><div>When</div><div>Clicked</div></div>
+    <div class="tr c-who"><div><span class="star">★</span> Dana Whitlock</div><div class="mono">dana@whitlockmusic.co</div><div class="mono">Jan 06 10:14</div><div class="dim">See open days</div></div>
+    <div class="tr c-who"><div>Jun Park</div><div class="mono">jun@lowtidesound.com</div><div class="mono">Jan 06 11:40</div><div class="dim">See open days</div></div>
+    <div class="tr c-who"><div>Bri Castellanos</div><div class="mono">bri@castellanos.studio</div><div class="mono">Jan 07 08:02</div><div class="dim">See open days</div></div>
+  </div>
+  <p class="note">The people who <b>clicked</b> are warm. That list is the one worth a phone call.</p>
+</div>
+
+<!-- ============ rulings ============ -->
+<div class="rules">
+  <div class="screen">
+    <h3>Still open</h3>
+    <ul>
+      <li><b>Pictures.</b> Should the app take the picture files along with the HTML and host them, or will your emails always link to pictures already online?</li>
+      <li><b>Email on a new lead</b> stays optional. Agree?</li>
+      <li><b>The old Squarespace list.</b> If you still have it, it can be loaded in once.</li>
+      <li><b>The discount.</b> Parked by you. When there is one, staff apply it as the work-order discount that already exists.</li>
+    </ul>
+  </div>
+  <div class="screen">
+    <h3>What gets built behind it</h3>
+    <ul>
+      <li><b>One contact list</b> worked out from clients, label contacts and leads. Nothing is copied or stored twice.</li>
+      <li><b>A one-time fill-in</b> of client emails found on their own bookings and leads.</li>
+      <li><b>An unsubscribe link</b> on every email. One click takes that person off all future sends.</li>
+      <li><b>A hookup to Resend</b> (the service that already sends the app's email) so it reports back delivered, opened, clicked and bounced.</li>
+      <li><b>Sending in the background</b>, so 2,000 emails don't depend on your browser tab staying open.</li>
+      <li><b>A monthly job</b> on the 1st that emails you the nudge reminder. The app already runs daily jobs the same way.</li>
+      <li><b>Did-not-book people go back in.</b> Today's page leaves them off unless you tick the box.</li>
+      <li><b>Texting</b> is untouched. Its tab stays as it is.</li>
+    </ul>
+  </div>
+</div>
+
+</body>
+</html>

@@ -20,6 +20,51 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 ---
 
+## v1.63.0 — Contacts: nine lists that fill themselves, and clients with no email — Dec 28, 2026
+
+**Why.** Eli: "i want to make this much more clear as far as my growing lists of people." / "for large email blasts, just having the email is the most important thing." / "having my staff 'fix' accounts is proving to never happen." Campaigns read `leads` only, grouped people by free-typed tags, and left Did Not Book people off. Stage 1 of 4 of the campaigns rework (mock `docs/design-refs/campaigns-options.html`).
+
+**What.**
+- `lib/contacts.ts` (new, pure): `buildContacts()` turns clients, client_contacts, leads and bookings into one `Contact` per email, plus `MissingClient[]` (accounts with no email on the account or any contact). `CONTACT_LISTS` is the nine lists: Everyone, All clients, Active, Lapsed, Labels, COD clients, Filming and events, Never booked, Reached out last month.
+- `components/crm/ContactsView.tsx` (new): nine fixed-size cards, a paged table, and the missing-email list with an inline box and Save. An email found on the client's own booking or inquiry is offered in the box.
+- `app/(main)/texting/page.tsx`: third view, Contacts, between Texting and Campaigns. The page owns the reads (all paged past 1,000 rows, all through `dbResult`) and two new channels, `texting-client-contacts` and `texting-bookings` (the bookings re-read is debounced 1.5s). Clients ride `useClientsVersion`. The page title now has a "?" per view. Switching view clears the search.
+- `components/crm/CampaignsPanel.tsx`: no longer drops `status = 'dead'` when no status chip is ticked. DNB is Did Not Book.
+- `components/ui/Hint.tsx`: a "?" within 300px of the top of the window opens its tip downward.
+- CLAUDE.md: the no-sentences rule.
+
+**Migrations.** None. Nothing is stored; contacts are derived on read.
+
+**Watch-outs.**
+- **Not run against live data.** The list logic was run against sample rows only (17 checks). Compare the Everyone card with 2,125 and the tab number with 46 (Dec 28 counts) on first open.
+- **Sending is unchanged.** The old Campaigns tab is still the only sender: plain text, no unsubscribe link, no test send, list built from leads only, recipients posted by the browser. It now includes Did Not Book people by default. Do not send a large blast from it; stage 2 replaces it.
+- A field holding two addresses ("a@x.com, b@x.com") yields two contacts. An address that fails the pattern is skipped, not repaired.
+- One person with two different emails is two rows. Nothing merges people by name or phone.
+- `Contact.active` counts booking cards with status confirmed / lockout / tenant only, matched by `bookings.client_id`. Old-calendar imports have no client_id and never count.
+- The missing-email Save writes `clients.email` straight from the browser, so it relies on the existing clients UPDATE policy for the owner.
+- The send route must build its list with `buildContacts` on the server when stage 2 lands. That is why the file has no Supabase or React in it; keep it that way.
+
+**Files.** `lib/contacts.ts` · `components/crm/ContactsView.tsx` · `app/(main)/texting/page.tsx` · `components/crm/CampaignsPanel.tsx` · `components/ui/Hint.tsx` · `CLAUDE.md` · `docs/design-refs/campaigns-options.html`.
+
+---
+
+## v1.62.1 — Eli's dashboard statement drops the staff duty-miss lines — Dec 22, 2026
+
+**Why.** Eli, with a screenshot of three red "Fernando missed…" lines: "i want to remove the notifications i get for the staff at the top of my page, the flo box thats always red, its just not useful. probably need to think about how effective these things are for my staff since they're not using them. for instance the valley checks has now been moved to another staff member and its less structured."
+
+**What.** `FloBullet` gains `duty?: boolean`, set on the four red duty pushes in `composeBriefing` (backlog, blown sticky date, missed yesterday ×2). On the dashboard, `hideDutyMisses = isEli && effectiveView === 'eli'` filters them out of `alertsAll`, and the synopsis is re-counted from what is left instead of using `briefing.synopsis` (which counts the duty lines).
+
+**Migrations.** None.
+
+**Watch-outs.**
+- **Only Eli's own view.** View-as a seat still shows that seat its misses; the manager and billing dashboards are unchanged; Full briefing still carries the whole duty record; the duties themselves, My Day and Daily Ops are untouched.
+- Data alarms (`anomaly`) and the COD-balance line are NOT duty lines and still show red for Eli.
+- The 8:50 AI briefing and the Full briefing window were not changed and can still mention a miss.
+- The underlying question (are the duties worth keeping, valley checks have moved to someone else) is open on the TODO. Nothing about the duty list was changed.
+
+**Files.** `lib/myday.ts` · `app/(main)/page.tsx`.
+
+---
+
 ## v1.62.0 — Add a booking from the phone; a hold only exists once it is saved — Dec 21, 2026
 
 **Why.** Eli: "want to be able to add bookings to the cal on the phone." The only way in was a double-click on the desktop grid; the phone's Day list had no add. Then, on the mock: "id make the hold only happen on confirmation. same with the regular desktop." and "if we click to add a calendar event on phone or desktop and then hit cancel, no hold. holds only exist once you hit save. that prevents accidental holds."

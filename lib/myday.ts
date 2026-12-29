@@ -1475,7 +1475,10 @@ export async function fetchStaffGrid(days = 14): Promise<GridRow[]> {
 
 /** `anomaly`: a data failure (missing WO, roomless booking), not queue
  *  pressure — the statement never lets duty misses crowd these out. */
-export type FloBullet = { color: string; alert?: boolean; anomaly?: boolean; text: string }
+/** `duty`: a red line about a STAFF DUTY (a backlog, a blown date, a miss
+ *  yesterday). Tagged so Eli's own statement can leave them out (2026-12-22)
+ *  while the seat they belong to still sees them. */
+export type FloBullet = { color: string; alert?: boolean; anomaly?: boolean; duty?: boolean; text: string }
 export type Briefing = { bullets: FloBullet[]; synopsis: string }
 
 export type BriefingInput = {
@@ -1534,7 +1537,7 @@ export function composeBriefing(input: BriefingInput): Briefing {
       const t = `${nameFor(role)} missed ${lowerFirst(f.duty.label)} — covering ${f.bl.days + 1} days`
       redTexts.push(t)
       redDutyIds.add(f.duty.id)
-      bullets.push({ color: C_HOT, alert: true, text: t })
+      bullets.push({ color: C_HOT, alert: true, duty: true, text: t })
     }
 
     // Sticky duties that blew their date — loudest thing on the board. These
@@ -1547,7 +1550,7 @@ export function composeBriefing(input: BriefingInput): Briefing {
       const t = `${nameFor(role)}: ${d.label} was due ${shortDayLabel(since)} — ${days} day${days === 1 ? '' : 's'} late, needs doing ASAP`
       redTexts.push(t)
       redDutyIds.add(d.id)
-      bullets.push({ color: C_HOT, alert: true, text: t })
+      bullets.push({ color: C_HOT, alert: true, duty: true, text: t })
     }
 
     // Missed yesterday, but not yet a backlog — still red, less loud.
@@ -1563,11 +1566,11 @@ export function composeBriefing(input: BriefingInput): Briefing {
     if (missed.length === 1) {
       const t = `${nameFor(role)} missed ${lowerFirst(missed[0].label)} yesterday`
       redTexts.push(t)
-      bullets.push({ color: C_HOT, alert: true, text: t })
+      bullets.push({ color: C_HOT, alert: true, duty: true, text: t })
     } else if (missed.length > 1) {
       const t = `${nameFor(role)} missed ${missed.length} duties yesterday`
       redTexts.push(t)
-      bullets.push({ color: C_HOT, alert: true, text: t })
+      bullets.push({ color: C_HOT, alert: true, duty: true, text: t })
     }
   }
 
