@@ -9,7 +9,6 @@ import { dbResult } from '@/lib/db'
 import { getLocalToday } from '@/lib/time'
 import { useClientsVersion } from '@/hooks/useClientsVersion'
 import { Hint } from '@/components/ui/Hint'
-import { useIsMobile } from '@/hooks/useIsMobile'
 import { useUserProfile } from '@/hooks/useUserProfile'
 import { useWebInquiries } from '@/components/notifications/WebInquiryProvider'
 import { PageTop } from '@/components/layout/PageTop'
@@ -65,7 +64,7 @@ async function readAll<T>(
 
 const HINTS: Record<Tab, string> = {
   contacts: 'One row per email, built from client accounts, label contacts, inquiries and the calendar. Nobody tags anyone. Active: a session in the last 6 months or one coming up. Never booked includes Did Not Book. Reached out last month: first-timers plus anyone who did not book. Counts leave out unsubscribed people.',
-  campaigns: 'Pick who, write the email, send. Did Not Book people are included unless you pick statuses.',
+  campaigns: 'Pick who, write the email, send. Did Not Book people are included unless you pick statuses. Type [First Name] anywhere in the body and each person gets their own name. This sends plain text with no unsubscribe link yet, so keep it to small lists.',
 }
 export default function TextingPage() {
   // Carved surfaces paint their own ground — same mount/unmount marker as /crm.
@@ -74,7 +73,6 @@ export default function TextingPage() {
     return () => document.documentElement.classList.remove('c-page')
   }, [])
 
-  const isMobile = useIsMobile()
   const { profile, loading: profileLoading } = useUserProfile()
   const isEli = profile?.email === 'eli@paramountrecording.com'
   // Real-time: the shared leads channel (WebInquiryProvider) bumps this on any
@@ -172,14 +170,12 @@ export default function TextingPage() {
   const allTags = Array.from(new Set([...STARTER_TAGS, ...leads.flatMap(l => l.tags || [])])).sort((a, b) => a.localeCompare(b))
 
   return (
-    // The CRM's own frame (90% zoom on desktop, full-height column), so both
-    // views sit exactly as they did when they were CRM tabs.
-    <div style={{ display: 'flex', flexDirection: 'column', ...(isMobile
-      ? { height: 'calc(100vh - 36px)' }
-      : { zoom: 0.9, height: 'calc((100vh - 36px) / 0.9)' }) }}>
-      {/* Counter-zoomed like the CRM page: 0.9 × 1/0.9 = 1, so the page top is
-          the same size here as everywhere. Goes when the 90% zoom goes. */}
-      <div style={isMobile ? { flexShrink: 0 } : { zoom: 1 / 0.9, flexShrink: 0 }}>
+    // NO 90% ZOOM HERE (v1.64.1). This page inherited the CRM's zoom: 0.9 frame
+    // from when its views were CRM tabs, which drew everything 10% smaller
+    // than written. Eli, 2026-12-28: "everything so small". The CRM page
+    // itself still has its zoom; this one is full size.
+    <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 36px)' }}>
+      <div style={{ flexShrink: 0 }}>
         <PageTop<Tab>
           crumb="CRM"
           title="Contacts"

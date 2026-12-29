@@ -20,6 +20,22 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 ---
 
+## v1.64.1 — The Campaigns tab reads bigger — Dec 28, 2026
+
+**Why.** Eli, with a screenshot of the Campaigns tab: "same thing here as landing page. everything so small."
+
+**What.** The page no longer shrinks itself to 90%. `CampaignsPanel` text sizes: labels 9 → 11px, chips 10 → 13px on a wash (the picked one is solid ink), section titles 13 → 17px, inputs 12 → 14px, the recipient count 30 → 36px, Preview list is a real button, the send button is taller, history rows 12 → 14px. The "[First Name]" line under the body moved into the page's "?".
+
+**Migrations.** None.
+
+**Watch-outs.**
+- **What the panel does is unchanged.** Still plain text, no unsubscribe link, no test send, list built from leads only. It is still due to be replaced (TODO, stage 2); this was a ten-minute readability pass, not the rework.
+- **The /texting page lost its `zoom: 0.9` frame**, inherited from when its views were CRM tabs. Contacts and Campaigns now draw at full size, about 11% bigger than v1.64.0 with no other change. The CRM page (`/crm`) still has its zoom.
+
+**Files.** `components/crm/CampaignsPanel.tsx` · `app/(main)/texting/page.tsx`.
+
+---
+
 ## v1.64.0 — The menu has no drop-downs; each person picks their main pages — Dec 28, 2026
 
 **Why.** Eli: "im really not liking the nav bar everything is condensed at the top and you have to drop down everything i think i want to move back to the main stuff not having drop down its just there." He picked option A of `docs/design-refs/rail-flat-options.html` ("i like A and how you have it"), then: "is there a way to build into the app settings a way to change what stays and whats hidden?" This reverses the Ramp rework of Oct 12 (five click-to-open groups).

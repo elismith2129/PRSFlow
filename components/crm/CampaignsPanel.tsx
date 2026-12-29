@@ -8,6 +8,13 @@ import { supabase, Lead, LeadStatus, UserProfile, EmailCampaign } from '@/lib/su
  * rework): Texting and Campaigns left the CRM's tab strip for their own page,
  * /texting, which is Eli-only. The page that mounts this owns the gate; the
  * send itself is gated again by /api/send-campaign (session + role).
+ *
+ * SIZES RAISED 2026-12-28 (v1.64.1). Eli, with a screenshot of this tab:
+ * "same thing here as landing page. everything so small". Labels 11px, chips
+ * 13px on a wash so they read as buttons, inputs 14px. Text only: what the
+ * panel does is unchanged, and it is still due to be replaced by the
+ * upload-and-send build (TODO, stage 2). The [First Name] line moved behind
+ * the page's "?" (the no-sentences rule).
  */
 export function CampaignsPanel({ leads, allTags, profile }: {
   leads: Lead[]
@@ -105,21 +112,21 @@ export function CampaignsPanel({ leads, allTags, profile }: {
     { value: 'dead', label: 'DNB' },
   ]
 
-  const sectionLabel: React.CSSProperties = { fontSize: 9, fontFamily: "'Archivo Black', sans-serif", fontWeight: 400, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--c-fg-3)', marginBottom: 8, display: 'block' }
-  const chipBase: React.CSSProperties = { borderRadius: 20, padding: '3px 10px', fontSize: 10, fontFamily: 'Inter', cursor: 'pointer', background: 'transparent', color: 'var(--c-fg-3)', transition: 'all 0.12s' }
-  const chipActive: React.CSSProperties = { ...chipBase, background: 'var(--c-wash2)', color: 'var(--c-fg)' }
+  const sectionLabel: React.CSSProperties = { fontSize: 11, fontFamily: "'Archivo Black', sans-serif", fontWeight: 400, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--c-fg-3)', marginBottom: 10, display: 'block' }
+  const chipBase: React.CSSProperties = { borderRadius: 20, padding: '7px 15px', fontSize: 13, fontWeight: 600, fontFamily: 'Inter', cursor: 'pointer', background: 'var(--c-wash)', color: 'var(--c-fg-2)', transition: 'all 0.12s' }
+  const chipActive: React.CSSProperties = { ...chipBase, background: 'var(--c-fg)', color: 'var(--c-bg)' }
 
   return (
     <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 20, paddingBottom: 40 }}>
 
       {/* ── Segment picker ── */}
-      <div style={{ background: 'var(--c-bg)', borderRadius: 10, padding: '16px 20px' }}>
-        <div style={{ fontFamily: "'Archivo Black', sans-serif", fontWeight: 400, fontSize: 13, marginBottom: 16 }}>Segment</div>
+      <div style={{ background: 'var(--c-bg)', borderRadius: 10, padding: '20px 22px' }}>
+        <div style={{ fontFamily: "'Archivo Black', sans-serif", fontWeight: 400, fontSize: 17, marginBottom: 18 }}>Segment</div>
 
         {/* Status */}
-        <div style={{ marginBottom: 14 }}>
+        <div style={{ marginBottom: 20 }}>
           <span style={sectionLabel}>Lead Status</span>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {STATUS_OPTIONS.map(s => {
               const active = segStatuses.includes(s.value)
               return (
@@ -129,13 +136,13 @@ export function CampaignsPanel({ leads, allTags, profile }: {
               )
             })}
           </div>
-          {segStatuses.length === 0 && <div style={{ fontSize: 10, color: 'var(--c-fg-3)', fontFamily: 'Inter', marginTop: 5 }}>All statuses</div>}
+          {segStatuses.length === 0 && <div style={{ fontSize: 12, color: 'var(--c-fg-3)', fontFamily: 'Inter', marginTop: 8 }}>All statuses</div>}
         </div>
 
         {/* Billing */}
-        <div style={{ marginBottom: 14 }}>
+        <div style={{ marginBottom: 20 }}>
           <span style={sectionLabel}>Billing Type</span>
-          <div style={{ display: 'flex', gap: 6 }}>
+          <div style={{ display: 'flex', gap: 8 }}>
             {(['', 'COD', 'Billing'] as const).map(b => {
               const active = segBilling === b
               return (
@@ -150,7 +157,7 @@ export function CampaignsPanel({ leads, allTags, profile }: {
         {/* Tags */}
         <div>
           <span style={sectionLabel}>Tags</span>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {allTags.map(tag => {
               const active = segTags.includes(tag)
               return (
@@ -160,7 +167,7 @@ export function CampaignsPanel({ leads, allTags, profile }: {
               )
             })}
           </div>
-          {segTags.length === 0 && <div style={{ fontSize: 10, color: 'var(--c-fg-3)', fontFamily: 'Inter', marginTop: 5 }}>All tags</div>}
+          {segTags.length === 0 && <div style={{ fontSize: 12, color: 'var(--c-fg-3)', fontFamily: 'Inter', marginTop: 8 }}>All tags</div>}
         </div>
       </div>
 
@@ -168,24 +175,24 @@ export function CampaignsPanel({ leads, allTags, profile }: {
       <div style={{ background: 'var(--c-bg)', borderRadius: 10, padding: '14px 20px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <span style={{ fontFamily: "'Archivo Black', sans-serif", fontWeight: 400, fontSize: 30, letterSpacing: '-0.025em', color: uniqueRecipients.length === 0 ? 'var(--c-fg-3)' : 'var(--c-fg)' }}>{uniqueRecipients.length}</span>
-            <span style={{ fontFamily: 'Inter', fontSize: 11, color: 'var(--c-fg-3)', marginLeft: 8 }}>recipient{uniqueRecipients.length !== 1 ? 's' : ''} match this segment</span>
+            <span style={{ fontFamily: "'Archivo Black', sans-serif", fontWeight: 400, fontSize: 36, letterSpacing: '-0.025em', color: uniqueRecipients.length === 0 ? 'var(--c-fg-3)' : 'var(--c-fg)' }}>{uniqueRecipients.length}</span>
+            <span style={{ fontFamily: 'Inter', fontSize: 14, color: 'var(--c-fg-2)', marginLeft: 10 }}>recipient{uniqueRecipients.length !== 1 ? 's' : ''} match this segment</span>
           </div>
           {uniqueRecipients.length > 0 && (
-            <button onClick={() => setPreviewOpen(o => !o)} style={{ background: 'none', color: 'var(--c-fg)', fontFamily: 'Inter', fontSize: 10, cursor: 'pointer', padding: 0 }}>
+            <button onClick={() => setPreviewOpen(o => !o)} className="c-soft" style={{ background: 'var(--c-wash2)', padding: '8px 16px', fontSize: 11 }}>
               {previewOpen ? 'Hide list ▲' : 'Preview list ▼'}
             </button>
           )}
         </div>
         {previewOpen && (
-          <div style={{ marginTop: 12, maxHeight: 200, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div style={{ marginTop: 14, maxHeight: 280, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
             {uniqueRecipients.map(l => (
-              <div key={l.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 0', fontSize: 11, fontFamily: 'Inter' }}>
-                <span style={{ color: 'var(--c-fg)', minWidth: 140 }}>{l.fname} {l.lname}</span>
+              <div key={l.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', fontSize: 13, fontFamily: 'Inter' }}>
+                <span style={{ color: 'var(--c-fg)', fontWeight: 600, minWidth: 190 }}>{l.fname} {l.lname}</span>
                 <span style={{ color: 'var(--c-fg-3)' }}>{l.email}</span>
                 {(l.tags || []).length > 0 && (
                   <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                    {(l.tags || []).map(t => <span key={t} style={{ fontSize: 9, background: 'var(--c-wash)', borderRadius: 10, padding: '1px 6px', color: 'var(--c-fg-3)' }}>{t}</span>)}
+                    {(l.tags || []).map(t => <span key={t} style={{ fontSize: 10.5, background: 'var(--c-wash)', borderRadius: 10, padding: '2px 8px', color: 'var(--c-fg-3)' }}>{t}</span>)}
                   </div>
                 )}
               </div>
@@ -195,15 +202,15 @@ export function CampaignsPanel({ leads, allTags, profile }: {
       </div>
 
       {/* ── Compose ── */}
-      <div style={{ background: 'var(--c-bg)', borderRadius: 10, padding: '16px 20px' }}>
-        <div style={{ fontFamily: "'Archivo Black', sans-serif", fontWeight: 400, fontSize: 13, marginBottom: 16 }}>Compose</div>
-        <div style={{ marginBottom: 10 }}>
+      <div style={{ background: 'var(--c-bg)', borderRadius: 10, padding: '20px 22px' }}>
+        <div style={{ fontFamily: "'Archivo Black', sans-serif", fontWeight: 400, fontSize: 17, marginBottom: 18 }}>Compose</div>
+        <div style={{ marginBottom: 16 }}>
           <span style={sectionLabel}>Subject</span>
           <input
             value={subject}
             onChange={e => setSubject(e.target.value)}
             placeholder="e.g. Studio availability this month at Paramount"
-            className="c-input c-inset2" style={{ fontSize: 12 }}
+            className="c-input c-inset2" style={{ fontSize: 14, height: 40 }}
           />
         </div>
         <div>
@@ -213,23 +220,22 @@ export function CampaignsPanel({ leads, allTags, profile }: {
             onChange={e => setBody(e.target.value)}
             placeholder={`Hi [First Name],\n\nJust wanted to reach out…`}
             rows={10}
-            className="c-textarea c-inset2" style={{ fontSize: 12, resize: 'vertical' }}
+            className="c-textarea c-inset2" style={{ fontSize: 14, lineHeight: 1.5, resize: 'vertical' }}
           />
-          <div style={{ fontSize: 9, color: 'var(--c-fg-3)', fontFamily: 'Inter', marginTop: 4 }}>Use [First Name] to personalize — it will be replaced per recipient.</div>
         </div>
       </div>
 
       {/* ── Send ── */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {sendResult && (
-          <div style={{ padding: '10px 14px', borderRadius: 6, background: sendResult.ok ? 'rgba(20,184,166,0.1)' : 'rgba(239,68,68,0.1)', border: `1px solid ${sendResult.ok ? 'rgba(20,184,166,0.3)' : 'rgba(239,68,68,0.3)'}`, fontSize: 11, fontFamily: 'Inter', color: sendResult.ok ? 'var(--c-st-booked)' : 'var(--c-st-hot)' }}>
+          <div style={{ padding: '10px 14px', borderRadius: 6, background: sendResult.ok ? 'rgba(20,184,166,0.1)' : 'rgba(239,68,68,0.1)', border: `1px solid ${sendResult.ok ? 'rgba(20,184,166,0.3)' : 'rgba(239,68,68,0.3)'}`, fontSize: 13.5, fontFamily: 'Inter', color: sendResult.ok ? 'var(--c-st-booked)' : 'var(--c-st-hot)' }}>
             {sendResult.message}
           </div>
         )}
         <button
           onClick={handleSend}
           disabled={sending || !subject.trim() || !body.trim() || uniqueRecipients.length === 0}
-          style={{ padding: '11px 0', background: 'var(--c-fg)', color: 'var(--c-bg)', borderRadius: 8, fontFamily: "'Archivo Black', sans-serif", fontWeight: 400, fontSize: 12, letterSpacing: '0.06em', textTransform: 'uppercase', cursor: (sending || !subject.trim() || !body.trim() || uniqueRecipients.length === 0) ? 'not-allowed' : 'pointer', opacity: (sending || !subject.trim() || !body.trim() || uniqueRecipients.length === 0) ? 0.5 : 1, transition: 'opacity 0.15s' }}
+          style={{ padding: '15px 0', background: 'var(--c-fg)', color: 'var(--c-bg)', borderRadius: 10, fontFamily: "'Archivo Black', sans-serif", fontWeight: 400, fontSize: 14, letterSpacing: '0.06em', textTransform: 'uppercase', cursor: (sending || !subject.trim() || !body.trim() || uniqueRecipients.length === 0) ? 'not-allowed' : 'pointer', opacity: (sending || !subject.trim() || !body.trim() || uniqueRecipients.length === 0) ? 0.5 : 1, transition: 'opacity 0.15s' }}
         >
           {sending ? 'Sending…' : `Send to ${uniqueRecipients.length} Recipient${uniqueRecipients.length !== 1 ? 's' : ''}`}
         </button>
@@ -239,26 +245,26 @@ export function CampaignsPanel({ leads, allTags, profile }: {
       <div>
         <button
           onClick={() => { setHistoryOpen(o => !o); if (!historyOpen) loadHistory() }}
-          style={{ background: 'none', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, color: 'var(--c-fg-3)', fontFamily: "'Archivo Black', sans-serif", fontWeight: 400, fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase' }}
+          style={{ background: 'none', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, color: 'var(--c-fg-3)', fontFamily: "'Archivo Black', sans-serif", fontWeight: 400, fontSize: 13, letterSpacing: '0.08em', textTransform: 'uppercase' }}
         >
-          <span style={{ fontSize: 9, transform: historyOpen ? 'rotate(90deg)' : 'rotate(0deg)', display: 'inline-block', transition: 'transform 0.15s' }}>▶</span>
+          <span style={{ fontSize: 10, transform: historyOpen ? 'rotate(90deg)' : 'rotate(0deg)', display: 'inline-block', transition: 'transform 0.15s' }}>▶</span>
           Campaign History
         </button>
         {historyOpen && (
           <div style={{ marginTop: 12 }}>
             {historyLoading ? (
-              <div style={{ fontSize: 11, color: 'var(--c-fg-3)', fontFamily: 'Inter' }}>Loading…</div>
+              <div style={{ fontSize: 13, color: 'var(--c-fg-3)', fontFamily: 'Inter' }}>Loading…</div>
             ) : history.length === 0 ? (
-              <div style={{ fontSize: 11, color: 'var(--c-fg-3)', fontFamily: 'Inter' }}>No campaigns sent yet.</div>
+              <div style={{ fontSize: 13, color: 'var(--c-fg-3)', fontFamily: 'Inter' }}>No campaigns sent yet.</div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {history.map(c => (
                   <div key={c.id} style={{ background: 'var(--c-bg)', borderRadius: 8, padding: '12px 16px' }}>
                     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, marginBottom: 4 }}>
-                      <div style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: 12, color: 'var(--c-fg)' }}>{c.subject}</div>
-                      <div style={{ fontSize: 10, color: 'var(--c-fg-3)', fontFamily: 'DM Mono', whiteSpace: 'nowrap' }}>{new Date(c.sent_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
+                      <div style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: 14, color: 'var(--c-fg)' }}>{c.subject}</div>
+                      <div style={{ fontSize: 12, color: 'var(--c-fg-3)', fontFamily: 'DM Mono', whiteSpace: 'nowrap' }}>{new Date(c.sent_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
                     </div>
-                    <div style={{ fontSize: 10, color: 'var(--c-fg-3)', fontFamily: 'Inter' }}>
+                    <div style={{ fontSize: 12.5, color: 'var(--c-fg-2)', fontFamily: 'Inter' }}>
                       {c.recipient_count} recipient{c.recipient_count !== 1 ? 's' : ''} · sent by {c.sent_by}
                       {c.segment_tags.length > 0 && <> · tags: {c.segment_tags.join(', ')}</>}
                       {c.segment_billing && <> · {c.segment_billing}</>}

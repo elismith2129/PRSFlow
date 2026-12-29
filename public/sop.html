@@ -680,6 +680,14 @@ const PETTY_STEPS=[
 // to whoever built it, it doesn't belong here.
 const VERSIONS=[
   {
+    ver:'v1.64.1', date:'Dec 28, 2026',
+    headline:'The Campaigns tab is easier to read.',
+    desc:'Bigger text, bigger buttons. Nothing about how it works has changed.',
+    changes:['The whole Contacts page is drawn bigger, both tabs.', 'The Campaigns tab has larger labels, chips, boxes and buttons.', 'The tip about [First Name] is now behind the ? beside the page title.'],
+    affects:'Eli only. The page is his.',
+    dev:['CampaignsPanel text sizes; behaviour unchanged (plain text, no unsubscribe link, leads only). The /texting page lost its zoom 0.9 frame, so Contacts and Campaigns both draw about 11% bigger. /crm keeps its zoom. No migration.'],
+  },
+  {
     ver:'v1.64.0', date:'Dec 28, 2026',
     headline:'The menu has no drop-downs. Your main pages are just there.',
     desc:'The pages you use most are always in the menu. The rest are one tap away under More, and you choose which is which.',

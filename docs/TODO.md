@@ -28,6 +28,7 @@ Mock and rulings: `docs/design-refs/campaigns-options.html`.
 - [ ] **Stage 4: the monthly nudge reminder.** On the 1st, an email to Eli with the Reached out last month count, plus a line at the top of Campaigns until he sends or skips. Eli to confirm email + line, or one of the two. *(Dec 28)*
 - [ ] **Eli to rule on Claude's list definitions** (PROJECT_LOG Dec 28, "Claude's calls"): who counts as a client, Active = 180 days or upcoming, who the nudge leaves off. *(Dec 28)*
 - [ ] **Parked by Eli:** the nudge's discount ("figure this out later"). When there is one, staff apply it as the existing work-order discount. *(Dec 28)*
+- [ ] **Text size across the app.** Eli called both Contacts tabs too small (Dec 28). Fixed there (v1.63.2, v1.64.1, and the page's 90% zoom removed). The CRM page still runs at 90% zoom with 11px lists; ask before changing it, staff use it all day. *(Dec 28)*
 - [ ] **Sweep older pages for explaining sentences** and move them behind the "?" (new house rule, Dec 28). The Texting list still has one under its header. Not done here: one change at a time. *(Dec 28)*
 - [ ] **Opt-in or opt-out for business lists** (the Nov 16 item under Business registration) gets decided in stage 2, with the unsubscribe link. *(Dec 28)*
 
