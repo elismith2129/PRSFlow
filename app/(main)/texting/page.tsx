@@ -33,8 +33,7 @@ import { PageTop } from '@/components/layout/PageTop'
  * CONTACTS (v1.63.0, 2026-12-28) is the third view: one row per email, built
  * by lib/contacts.ts from clients, client_contacts, leads and bookings, in
  * nine ready-made lists, plus the list of client accounts with no email. This
- * page owns those four reads and their realtime; ContactsView only draws. The
- * number on the Contacts tab is client accounts with no email. Sending still
+ * page owns those four reads and their realtime; ContactsView only draws. Sending still
  * goes through the old Campaigns tab until the upload-and-send build lands.
  */
 
@@ -44,7 +43,7 @@ import { PageTop } from '@/components/layout/PageTop'
 // repo, unmounted; the registration form still asks the text-me question and
 // clients.sms_opt_in / sms_consent_log still record the answer, so the list can
 // come back when texting is built. The route stays /texting so nothing that
-// links here breaks; the rail and the title now say Contacts & campaigns.
+// links here breaks; the rail and the title say Contacts (v1.63.2).
 type Tab = 'contacts' | 'campaigns'
 
 // A bare select stops at 1,000 rows. Every read here is paged to the end and
@@ -65,7 +64,7 @@ async function readAll<T>(
 }
 
 const HINTS: Record<Tab, string> = {
-  contacts: 'One row per email, built from client accounts, label contacts, inquiries and the calendar. Nobody tags anyone. Active: a session in the last 6 months or one coming up. Never booked includes Did Not Book. Reached out last month: first-timers plus anyone who did not book. Counts leave out unsubscribed people. The number on this tab is client accounts with no email.',
+  contacts: 'One row per email, built from client accounts, label contacts, inquiries and the calendar. Nobody tags anyone. Active: a session in the last 6 months or one coming up. Never booked includes Did Not Book. Reached out last month: first-timers plus anyone who did not book. Counts leave out unsubscribed people.',
   campaigns: 'Pick who, write the email, send. Did Not Book people are included unless you pick statuses.',
 }
 export default function TextingPage() {
@@ -183,11 +182,13 @@ export default function TextingPage() {
       <div style={isMobile ? { flexShrink: 0 } : { zoom: 1 / 0.9, flexShrink: 0 }}>
         <PageTop<Tab>
           crumb="CRM"
-          title="Contacts & campaigns"
+          title="Contacts"
           hint={<Hint tip={HINTS[tab]} />}
           search={tab === 'contacts' ? { value: query, onChange: setQuery, placeholder: 'Search contacts — name or email…' } : undefined}
           views={[
-            { key: 'contacts', label: 'Contacts', count: built.missing.length || null, title: built.missing.length ? `${built.missing.length} client accounts have no email` : undefined },
+            // No count beside the word (Eli, 2026-12-28: "dont think we need a little 53
+            // beside the word contacts"). The no-email button inside the view carries it.
+            { key: 'contacts', label: 'Contacts' },
             { key: 'campaigns', label: 'Campaigns' },
           ]}
           view={tab}

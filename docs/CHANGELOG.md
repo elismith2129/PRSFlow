@@ -20,6 +20,22 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 ---
 
+## v1.63.2 — The page is called Contacts; no count beside the tab — Dec 28, 2026
+
+**Why.** Eli's screenshot of v1.63.1 showed "Contacts & campaigns" running out of the rail's outline. Then: "dont think we need a little 53 beside the word contacts. and id just change the tab to Contacts and drop the campaign."
+
+**What.** The list reads bigger (Eli, same hour: "the next page thing in bottom right is very small and tucked away. can we work on the text size of the list as well as scanning"): 44px rows, names 13.5px in full ink, a wash band on every other row, and the pager is a full-width foot with the range on the left and two real buttons. The no-email and Back buttons sit on a wash so they read as buttons. The rail item, the page title and the Back-to label all read `Contacts`. The Contacts view tab no longer carries the no-email count; the button inside the view ("53 clients with no email") is the only place it shows. The page's "?" no longer mentions a tab number.
+
+**Migrations.** None.
+
+**Watch-outs.**
+- The page still has two views, Contacts and Campaigns. Only the name changed.
+- The rail is 176px wide and has room for about 18 characters on a child row.
+
+**Files.** `components/crm/ContactsView.tsx` · `components/layout/Rail.tsx` · `app/(main)/texting/page.tsx` · `lib/navMemory.ts`.
+
+---
+
 ## v1.63.1 — The Texting view is removed; the page opens on Contacts — Dec 28, 2026
 
 **Why.** Eli, on first opening v1.63.0: "it default opens up to texting. so we can ditch that page all together."

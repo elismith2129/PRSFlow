@@ -14,6 +14,14 @@
 // FIXED GEOMETRY: the nine cards are one size, the number is the only thing
 // that changes, and the table is the one region that scrolls.
 //
+// READS AT ARM'S LENGTH (Eli, 2026-12-28, on the first build: "the next page
+// thing in bottom right is very small and tucked away. can we work on the text
+// size of the list as well as scanning"). Rows are 44px with the name in full
+// ink at 13.5px, every other row sits on a wash band so the eye can follow a
+// line across, and the pager is a full-width foot: where you are on the left,
+// two real buttons on the right. Do not shrink these back to the 11px the
+// older CRM lists use.
+//
 // The ONLY write here is a client's email, saved from the missing-email list.
 // A found address (on that client's own booking or inquiry) is offered in the
 // box; it is never written until Save is pressed.
@@ -23,8 +31,8 @@ import { dbResult } from '@/lib/db'
 import { CONTACT_LISTS, Contact, ContactListKey, MissingClient, isEmail, ACTIVE_DAYS } from '@/lib/contacts'
 
 const PAGE_SIZE = 50
-const COLS = 'minmax(0,1.3fr) minmax(0,1.6fr) 68px 62px 104px 70px 104px'
-const MCOLS = 'minmax(0,1.2fr) minmax(0,0.9fr) 104px minmax(0,1.7fr) 78px'
+const COLS = 'minmax(0,1.3fr) minmax(0,1.5fr) 74px 70px 118px 78px 112px'
+const MCOLS = 'minmax(0,1.2fr) minmax(0,0.9fr) 118px minmax(0,1.7fr) 84px'
 
 function fmtDay(day: string | null): string {
   if (!day) return '—'
@@ -32,20 +40,23 @@ function fmtDay(day: string | null): string {
 }
 
 const head: React.CSSProperties = {
-  fontSize: 9, fontFamily: "'Archivo Black', sans-serif", fontWeight: 400, letterSpacing: '0.1em',
+  fontSize: 10, fontFamily: "'Archivo Black', sans-serif", fontWeight: 400, letterSpacing: '0.1em',
   textTransform: 'uppercase', color: 'var(--c-fg-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
 }
 const cell: React.CSSProperties = {
-  fontSize: 11.5, fontFamily: 'Inter', color: 'var(--c-fg-2)', minWidth: 0,
+  fontSize: 13, fontFamily: 'Inter', color: 'var(--c-fg-2)', minWidth: 0,
   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
 }
-const mono: React.CSSProperties = { ...cell, fontFamily: "'DM Mono', monospace", fontSize: 10.5 }
+const mono: React.CSSProperties = { ...cell, fontFamily: "'DM Mono', monospace", fontSize: 12 }
+const nameCell: React.CSSProperties = { ...cell, fontSize: 13.5, fontWeight: 600, color: 'var(--c-fg)' }
+/** Every other row, so a line can be followed across a wide screen. */
+const band = (i: number): string => (i % 2 === 1 ? 'var(--c-wash)' : 'transparent')
 const chip = (bg: string): React.CSSProperties => ({
-  display: 'inline-block', borderRadius: 5, padding: '2px 6px', background: bg, color: 'var(--c-chip-ink)',
-  fontFamily: 'Inter', fontSize: 8.5, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase',
+  display: 'inline-block', borderRadius: 5, padding: '3px 7px', background: bg, color: 'var(--c-chip-ink)',
+  fontFamily: 'Inter', fontSize: 9.5, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase',
 })
 const quiet: React.CSSProperties = {
-  fontFamily: 'Inter', fontSize: 8.5, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--c-fg-3)',
+  fontFamily: 'Inter', fontSize: 9.5, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--c-fg-3)',
 }
 
 export function ContactsView({ contacts, missing, monthLabel, search, loading, onChanged }: {
@@ -127,11 +138,12 @@ export function ContactsView({ contacts, missing, monthLabel, search, loading, o
   }
 
   const recentCount = fixRows.filter(m => m.recent).length
-  const pager = (disabled: boolean): React.CSSProperties => ({
-    padding: '4px 10px', background: 'transparent', borderRadius: 4, cursor: disabled ? 'default' : 'pointer',
-    fontFamily: "'Archivo Black', sans-serif", fontWeight: 400, fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase',
-    color: disabled ? 'var(--c-fg-3)' : 'var(--c-fg)', opacity: disabled ? 0.45 : 1,
+  const pagerBtn = (disabled: boolean): React.CSSProperties => ({
+    background: 'var(--c-wash2)', padding: '8px 18px', fontSize: 11,
+    opacity: disabled ? 0.35 : 1, cursor: disabled ? 'default' : 'pointer',
   })
+  const firstRow = rows.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1
+  const lastRow = Math.min(safePage * PAGE_SIZE, rows.length)
 
   return (
     <div className="c-panel" style={{ display: 'flex', flexDirection: 'column', background: 'var(--c-bg)', borderRadius: 10, overflow: 'hidden', flex: 1, minHeight: 0 }}>
@@ -167,17 +179,17 @@ export function ContactsView({ contacts, missing, monthLabel, search, loading, o
           <>
             <span style={{ fontFamily: "'Archivo Black', sans-serif", fontWeight: 400, fontSize: 20, letterSpacing: '-0.02em', color: 'var(--c-st-warm)' }}>{missing.length}</span>
             <span style={{ ...cell, flex: 1 }}>{missing.length === 1 ? 'client with no email' : 'clients with no email'}</span>
-            <button type="button" className="c-soft" onClick={() => setFixing(false)}>Back to contacts</button>
+            <button type="button" className="c-soft" onClick={() => setFixing(false)} style={{ background: 'var(--c-wash2)' }}>Back to contacts</button>
           </>
         ) : (
           <>
-            <span style={{ fontFamily: "'Archivo Black', sans-serif", fontWeight: 400, fontSize: 13, color: 'var(--c-fg)' }}>{current.label}</span>
+            <span style={{ fontFamily: "'Archivo Black', sans-serif", fontWeight: 400, fontSize: 15, color: 'var(--c-fg)' }}>{current.label}</span>
             <span style={{ ...mono, flex: 1 }}>
               {loading ? 'loading' : `${(rows.length - unsub).toLocaleString()} ${rows.length - unsub === 1 ? 'person' : 'people'}`}
               {!loading && unsub > 0 ? ` · ${unsub} unsubscribed` : ''}
             </span>
             {missing.length > 0 && (
-              <button type="button" className="c-soft" onClick={() => setFixing(true)} title="Client accounts with no email on file">
+              <button type="button" className="c-soft" onClick={() => setFixing(true)} title="Client accounts with no email on file" style={{ background: 'var(--c-wash2)' }}>
                 <span style={{ color: 'var(--c-st-warm)' }}>{missing.length}</span>&nbsp;{missing.length === 1 ? 'client with no email' : 'clients with no email'}
               </button>
             )}
@@ -202,8 +214,8 @@ export function ContactsView({ contacts, missing, monthLabel, search, loading, o
                       {m.recent ? `Session in the last ${Math.round(ACTIVE_DAYS / 30)} months · ${recentCount}` : `Older · ${fixRows.length - recentCount}`}
                     </div>
                   )}
-                  <div style={{ display: 'grid', gridTemplateColumns: MCOLS, gap: 12, padding: '0 16px', height: 44, alignItems: 'center' }}>
-                    <span style={{ ...cell, color: 'var(--c-fg)' }}>{m.name}</span>
+                  <div style={{ display: 'grid', gridTemplateColumns: MCOLS, gap: 12, padding: '0 16px', height: 48, alignItems: 'center', background: band(i) }}>
+                    <span style={nameCell}>{m.name}</span>
                     <span style={mono}>{m.phone || '—'}</span>
                     <span style={mono}>{fmtDay(m.lastSession)}</span>
                     <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
@@ -211,7 +223,7 @@ export function ContactsView({ contacts, missing, monthLabel, search, loading, o
                         className="c-input c-inset2" type="email" value={v} placeholder="Email" autoComplete="off" spellCheck={false}
                         onChange={e => setDrafts(d => ({ ...d, [m.id]: e.target.value }))}
                         onKeyDown={e => { if (e.key === 'Enter') saveEmail(m) }}
-                        style={{ height: 30, fontSize: 12, minWidth: 0 }}
+                        style={{ height: 34, fontSize: 13, minWidth: 0 }}
                         aria-label={`Email for ${m.name}`}
                       />
                       {m.suggestion && drafts[m.id] === undefined && (
@@ -219,7 +231,7 @@ export function ContactsView({ contacts, missing, monthLabel, search, loading, o
                       )}
                     </span>
                     <button type="button" className={ok ? 'c-btn' : 'c-soft'} disabled={!ok || busy === m.id} onClick={() => saveEmail(m)}
-                      style={{ padding: '5px 10px', opacity: ok ? 1 : 0.45, cursor: ok ? 'pointer' : 'default' }}>
+                      style={{ padding: '7px 14px', fontSize: 11, opacity: ok ? 1 : 0.45, cursor: ok ? 'pointer' : 'default', ...(ok ? {} : { background: 'var(--c-wash2)' }) }}>
                       {busy === m.id ? '…' : 'Save'}
                     </button>
                   </div>
@@ -236,12 +248,12 @@ export function ContactsView({ contacts, missing, monthLabel, search, loading, o
             <span style={head}>Last session</span><span style={head}>Sessions</span><span style={head}>Status</span>
           </div>
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
-            {pageRows.map(c => (
-              <div key={c.email} style={{ display: 'grid', gridTemplateColumns: COLS, gap: 12, padding: '0 16px', height: 36, alignItems: 'center', opacity: c.unsubscribed ? 0.55 : 1 }}>
-                <span style={{ ...cell, color: 'var(--c-fg)' }}>
+            {pageRows.map((c, i) => (
+              <div key={c.email} style={{ display: 'grid', gridTemplateColumns: COLS, gap: 12, padding: '0 16px', height: 44, alignItems: 'center', opacity: c.unsubscribed ? 0.55 : 1, background: band(i) }}>
+                <span style={nameCell}>
                   {c.allStar && <span style={{ color: 'var(--c-st-warm)' }}>★ </span>}
                   {c.name}
-                  {c.company && <span style={{ color: 'var(--c-fg-3)' }}> · {c.company}</span>}
+                  {c.company && <span style={{ color: 'var(--c-fg-3)', fontWeight: 500 }}> · {c.company}</span>}
                 </span>
                 <span style={mono}>{c.email}</span>
                 <span><span style={chip(c.isClient ? 'var(--c-st-booked)' : 'var(--c-st-cold)')}>{c.isClient ? 'Client' : 'Lead'}</span></span>
@@ -253,10 +265,13 @@ export function ContactsView({ contacts, missing, monthLabel, search, loading, o
             ))}
             {!loading && rows.length === 0 && <div className="c-bempty">{search ? 'No one on this list matches the search.' : 'No one is on this list.'}</div>}
           </div>
-          <div style={{ height: 38, flexShrink: 0, padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
-            <button type="button" style={pager(safePage <= 1)} disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>Prev</button>
-            <span style={mono}>{safePage} / {pageCount}</span>
-            <button type="button" style={pager(safePage >= pageCount)} disabled={safePage >= pageCount} onClick={() => setPage(safePage + 1)}>Next</button>
+          <div style={{ height: 56, flexShrink: 0, padding: '0 16px', display: 'flex', alignItems: 'center', gap: 10, background: 'var(--c-wash)' }}>
+            <span style={{ ...cell, flex: 1, color: 'var(--c-fg)' }}>
+              {rows.length === 0 ? '' : `${firstRow.toLocaleString()} to ${lastRow.toLocaleString()} of ${rows.length.toLocaleString()}`}
+            </span>
+            <button type="button" className="c-soft" style={pagerBtn(safePage <= 1)} disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>← Previous</button>
+            <span style={{ ...mono, color: 'var(--c-fg)' }}>Page {safePage} of {pageCount}</span>
+            <button type="button" className="c-soft" style={pagerBtn(safePage >= pageCount)} disabled={safePage >= pageCount} onClick={() => setPage(safePage + 1)}>Next →</button>
           </div>
         </>
       )}

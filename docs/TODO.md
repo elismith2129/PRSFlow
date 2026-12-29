@@ -5,11 +5,16 @@ says what's still owed. Add when something is parked, strike when it ships
 (move it to the CHANGELOG), and date every line so stale items are obvious.
 Newest at the top of each group.*
 
+## The menu without drop-downs (Dec 28, raised by Eli)
+
+- [ ] **Eli to rule on `docs/design-refs/rail-flat-options.html`.** "im really not liking the nav bar everything is condensed at the top and you have to drop down everything ... i want to move back to the main stuff not having drop down its just there." A: nine main pages always there plus one More row (recommended). B: all 22 flat, which measured about 800px tall and does not fit his 728px window at today's row size. If A, he picks which pages are main. Nothing built. *(Dec 28)*
+
 ## Contacts and campaigns rework (Dec 28, v1.63.0 = stage 1 of 4)
 
 Mock and rulings: `docs/design-refs/campaigns-options.html`.
 
-- [ ] **Everyone read 2,070 on first open, not 2,125, and Eli could not find the no-email count.** Unexplained. Screenshot asked for. Check Admin → Errors for a failed "Loading clients for contacts". *(Dec 28)*
+- [x] ~~Everyone read 2,070, not 2,125~~ Explained Dec 28 from Eli's screenshot: about 55 email fields hold text that is not an address. Not a bug.
+- [ ] **About 55 email fields hold junk or a typo** (7 of them on client accounts, which is why the no-email list reads 53, not 46). The client ones are on the no-email list. A query to list the lead ones is in the Dec 28 chat if Eli wants to rescue the typos. *(Dec 28)*
 - [ ] **The Texting view is unmounted (v1.63.1).** A STOP taken by phone has nowhere to be recorded until it is back. Remount `TextingListView` before any texting is built. *(Dec 28)*
 - [ ] **Run the Dec 28 test batch.** Nothing here was run against live data. First check: Everyone reads about 2,125 and the tab number about 46. *(Dec 28)*
 - [ ] **Do not send a big blast from the Campaigns tab yet.** It is still plain text with no unsubscribe link and no test send. Stage 2 replaces it. *(Dec 28)*

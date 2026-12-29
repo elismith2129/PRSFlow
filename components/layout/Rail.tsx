@@ -67,7 +67,10 @@ const GROUPS: RailItem[] = [
     href: '#crm', label: 'CRM', ic: '◎',
     children: [
       { href: '/crm', label: 'Leads & clients', ic: '·' },
-      { href: '/texting', label: 'Contacts & campaigns', ic: '·' },
+      // The page is called Contacts (Eli, 2026-12-28: "id just change the tab to
+      // Contacts and drop the campaign"). "Contacts & campaigns" (v1.63.1) was
+      // also a letter too long for the rail and ran out of its outline.
+      { href: '/texting', label: 'Contacts', ic: '·' },
       { href: '/lakers', label: 'Lakers', ic: '·' },
     ],
   },

@@ -680,6 +680,18 @@ const PETTY_STEPS=[
 // to whoever built it, it doesn't belong here.
 const VERSIONS=[
   {
+    ver:'v1.63.2', date:'Dec 28, 2026',
+    headline:'The page is called Contacts.',
+    desc:'Shorter name in the menu, and no number beside the Contacts tab.',
+    changes:[
+      'In the menu and at the top of the page, Contacts & campaigns is now just Contacts.',
+      'The small number beside the Contacts tab is gone. The clients-with-no-email button is still on the right.',
+      'The list is bigger and easier to read across, and the page buttons at the bottom are full size.',
+    ],
+    affects:'Eli only. The page is his.',
+    dev:['Rail label, page title and nav-memory label read Contacts. The Contacts view tab has no count; the in-view button carries it. No migration.'],
+  },
+  {
     ver:'v1.63.1', date:'Dec 28, 2026',
     headline:'Texting & campaigns is now Contacts & campaigns.',
     desc:'The Texting view is gone and the page opens on Contacts.',

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRSFlo — The menu without drop-downs</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- THE RAIL WITHOUT DROP-DOWNS (Eli, 2026-12-28).
+     "im really not liking the nav bar everything is condensed at the top and you have to drop
+     down everything i think i want to move back to the main stuff not having drop down its just
+     there. will assess if we add more stuff. you could mock this for me."
+
+     HISTORY THIS REVERSES. The Ramp rework (2026-10-12, docs/design-refs/rail-header-real-pages.html)
+     turned CRM, Billing, Operations, HR and Admin into click-to-open groups, one open at a time.
+     Eli then: "rail is good". The two rules from that day that still stand unless he says
+     otherwise: the rail must never scroll ("its cleaner when it all fits"), and "we keep adding
+     things to the rail and things get more complicated and get hidden to where people don't
+     actually use them" (2026-10-05).
+
+     FACTS. Eli sees 22 pages: 3 top rows + CRM 3 + Billing 4 + Operations 6 + HR 3 + Admin 3.
+     The rail is 176px wide; a row is about 29.5px tall. His window in the Dec 28 screenshot was
+     about 728px tall. Every drawing here is at that size, 1:1.
+       - Today: 8 rows closed, 11 with CRM open. Everything sits in the top half.
+       - A: 9 main pages always there + one More row (13 pages in a panel that opens beside the
+         rail, so nothing moves).
+       - B: all 22 always there. Measured in this file: it needs about 800px at today's row size,
+         so it does NOT fit 728px. It would need rows of about 24px (today 29.5px).
+
+     Which pages are "main" in A is Claude's guess and is the thing to rule on.
+     Other roles see fewer rows than Eli in every option (managers have no Nadine's, Contacts or
+     Lakers; a tech has Calendar and Flags only), so they are never tighter than these drawings.
+
+     Rulings: none yet. -->
+<style>
+:root{--c-bg:#0b0a09;--c-fg:#f2efe7;--c-wash:rgba(242,239,231,.06);--c-wash2:rgba(242,239,231,.12);--c-chip-ink:#1c2626;
+  --c-st-hot:#ff5a4d;--c-st-warm:#ffa94d;--c-st-booked:#43dfae;--c-st-cold:#7fb2ff;--c-fg-2:rgba(242,239,231,.72);--c-fg-3:rgba(242,239,231,.45);
+  --c-srf:#151412;--c-softsh:0 2px 5px rgba(0,0,0,.25),0 8px 22px rgba(0,0,0,.22)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#050505;color:var(--c-fg);font-family:Inter,-apple-system,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;padding:24px 16px 80px;max-width:1180px;margin:0 auto}
+h1{font-family:'Archivo Black',sans-serif;font-size:20px;font-weight:400}
+.lede{font-size:13px;color:var(--c-fg-2);margin:4px 0 22px;max-width:860px}
+.lede b,.why b{color:var(--c-fg)}
+.cols{display:grid;grid-template-columns:262px 430px 262px;gap:22px;align-items:start;justify-content:space-between}
+.hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;height:30px}
+.hd h2{font-family:'Archivo Black',sans-serif;font-size:15px;font-weight:400}
+.pick{font:800 9.5px Inter;letter-spacing:.08em;text-transform:uppercase;background:var(--c-st-booked);color:var(--c-chip-ink);border-radius:99px;padding:4px 10px}
+.why{font-size:12.5px;color:var(--c-fg-2);margin-top:12px;height:118px}
+/* a window, 728px tall like Eli's */
+.win{height:728px;background:var(--c-bg);border-radius:12px;box-shadow:0 0 0 1px var(--c-wash2);position:relative;overflow:hidden;display:flex}
+.stage{flex:1;min-width:0;padding:16px 14px;display:flex;flex-direction:column;gap:10px}
+.stage i{display:block;border-radius:10px;background:var(--c-wash)}
+.rail{width:176px;flex-shrink:0;padding:14px 8px 12px 10px;display:flex;flex-direction:column;gap:2px;height:100%}
+.wm{padding:2px 10px 10px;font-family:'Archivo Black',sans-serif;font-size:17px;letter-spacing:-.02em;display:flex;align-items:center;gap:7px}
+.wm svg{flex-shrink:0}
+.wm em{font-style:normal}.wm span{opacity:.45}
+.rl{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:11px;font-size:12.5px;line-height:15.5px;font-weight:600;color:var(--c-fg);opacity:.6;white-space:nowrap}
+.rl.on{opacity:1;font-weight:700}
+.rl.here{opacity:1;font-weight:700;box-shadow:inset 0 0 0 1.5px var(--c-fg)}
+.ic{width:16px;text-align:center;opacity:.75;flex-shrink:0;font-size:13px}
+.bd{margin-left:auto;min-width:19px;height:17px;border-radius:99px;padding:0 6px;font-size:9.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;color:var(--c-chip-ink)}
+.bd.hot{background:var(--c-st-hot);color:#fff4f2}.bd.ok{background:var(--c-st-booked)}
+.ct{margin-left:auto;font-size:9px;opacity:.5}
+.bd+.ct{margin-left:6px}
+.grp{border-radius:11px}
+.grp.open{background:var(--c-wash)}
+.kids{padding:0 4px 5px}
+.kid{display:flex;align-items:center;gap:6px;padding:5px 7px 5px 26px;border-radius:9px;font-size:12px;line-height:15.5px;font-weight:600;opacity:.6;white-space:nowrap}
+.kid.here{opacity:1;font-weight:700;background:var(--c-bg);box-shadow:inset 0 0 0 1.5px var(--c-fg)}
+.foot{margin-top:auto;padding-top:12px}
+.gap{height:10px;flex-shrink:0}
+/* B is drawn at today's row size on purpose, so it shows what falls off */
+.cut{position:absolute;left:0;right:0;bottom:0;height:54px;background:linear-gradient(to bottom,rgba(11,10,9,0),rgba(255,90,77,.28));pointer-events:none}
+.cut b{position:absolute;left:12px;bottom:8px;font:800 9.5px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--c-st-hot)}
+/* A: the More panel, drawn open */
+.more{position:absolute;left:180px;bottom:44px;width:232px;background:var(--c-srf);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 0 1px var(--c-wash2);padding:10px 8px 8px;display:grid;grid-template-columns:1fr 1fr;gap:4px 6px}
+.more .mg{font:800 9px Inter;letter-spacing:.11em;text-transform:uppercase;color:var(--c-fg-3);padding:6px 8px 2px;grid-column:1 / -1}
+.more .mi{font-size:12px;font-weight:600;color:var(--c-fg-2);padding:5px 8px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px}
+.box{background:var(--c-srf);border-radius:14px;box-shadow:var(--c-softsh);padding:16px 18px;font-size:12.5px}
+.box h3{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:13px;margin-bottom:8px}
+.box li{margin:0 0 7px 16px;color:var(--c-fg-2)}
+.box li b{color:var(--c-fg)}
+@media(max-width:1040px){.cols{grid-template-columns:1fr;justify-items:start}.win{width:430px}.why{height:auto;max-width:430px}.rules{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<h1>The menu without drop-downs</h1>
+<p class="lede">Each drawing is your window at its real size, <b>728 pixels tall</b>, so what fits here fits on your screen. You see 22 pages in all. Today eight rows sit in the top half and the rest are behind a click.</p>
+
+<div class="cols">
+
+  <!-- TODAY -->
+  <div>
+    <div class="hd"><h2>Today</h2></div>
+    <div class="win">
+      <div class="rail">
+        <div class="wm"><svg width="22" height="12" viewBox="0 0 22 12"><path d="M1 8 C5 0,9 0,12 6 S18 12,21 4" fill="none" stroke="#43dfae" stroke-width="3" stroke-linecap="round"/></svg><em>PRS<span>Flo</span></em></div>
+        <div class="rl"><span class="ic">▦</span>Dashboard</div>
+        <div class="rl"><span class="ic">▤</span>Calendar</div>
+        <div class="rl"><span class="ic">◇</span>Nadine's</div>
+        <div class="grp open">
+          <div class="rl on"><span class="ic">◎</span>CRM<span class="ct">▾</span></div>
+          <div class="kids">
+            <div class="kid">Leads &amp; clients<span class="bd hot">10</span></div>
+            <div class="kid here">Contacts</div>
+            <div class="kid">Lakers</div>
+          </div>
+        </div>
+        <div class="rl"><span class="ic">▽</span>Billing<span class="bd ok">13</span><span class="ct">▸</span></div>
+        <div class="rl"><span class="ic">◔</span>Operations<span class="ct">▸</span></div>
+        <div class="rl"><span class="ic">◷</span>HR<span class="ct">▸</span></div>
+        <div class="rl"><span class="ic">⚙</span>Admin<span class="ct">▸</span></div>
+        <div class="foot"><div class="rl"><span class="ic">⚙</span>Settings<span class="ct">▸</span></div></div>
+      </div>
+      <div class="stage"><i style="height:34px"></i><i style="height:70px"></i><i style="flex:1"></i></div>
+    </div>
+    <p class="why">Five groups. <b>19 of your 22 pages are one click further away</b> than they look, and opening one group closes the last.</p>
+  </div>
+
+  <!-- A -->
+  <div>
+    <div class="hd"><h2>A · Main pages just there</h2><span class="pick">Recommended</span></div>
+    <div class="win">
+      <div class="rail">
+        <div class="wm"><svg width="22" height="12" viewBox="0 0 22 12"><path d="M1 8 C5 0,9 0,12 6 S18 12,21 4" fill="none" stroke="#43dfae" stroke-width="3" stroke-linecap="round"/></svg><em>PRS<span>Flo</span></em></div>
+        <div class="rl"><span class="ic">▦</span>Dashboard</div>
+        <div class="rl"><span class="ic">▤</span>Calendar</div>
+        <div class="gap"></div>
+        <div class="rl"><span class="ic">◎</span>Leads &amp; clients<span class="bd hot">10</span></div>
+        <div class="rl here"><span class="ic">◉</span>Contacts</div>
+        <div class="rl"><span class="ic">▽</span>Billing<span class="bd ok">13</span></div>
+        <div class="gap"></div>
+        <div class="rl"><span class="ic">◔</span>Daily Ops</div>
+        <div class="rl"><span class="ic">≡</span>Shift Notes</div>
+        <div class="rl"><span class="ic">✎</span>Memos</div>
+        <div class="gap"></div>
+        <div class="rl"><span class="ic">◇</span>Nadine's</div>
+        <div class="foot">
+          <div class="rl on"><span class="ic">⋯</span>More<span class="ct">▸</span></div>
+          <div class="rl"><span class="ic">⚙</span>Settings<span class="ct">▸</span></div>
+        </div>
+      </div>
+      <div class="stage"><i style="height:34px"></i><i style="height:70px"></i><i style="flex:1"></i></div>
+      <div class="more">
+        <div class="mg">Billing</div>
+        <div class="mi">Petty Cash</div><div class="mi">SRS</div><div class="mi">Rates</div><div class="mi"></div><div class="mi" style="grid-column:1 / -1">Client AP Protocols</div>
+        <div class="mg">Operations</div>
+        <div class="mi">Runner Hub</div><div class="mi">Mic Inventory</div><div class="mi">Engineers</div><div class="mi">Room lock</div>
+        <div class="mg">People</div>
+        <div class="mi">Punches</div><div class="mi">Hiring</div><div class="mi">Training</div><div class="mi">Positions</div>
+        <div class="mg">Other</div>
+        <div class="mi">Lakers</div>
+      </div>
+    </div>
+    <p class="why">The <b>nine pages you live in</b> are always there, with their numbers showing. The other 13 are behind <b>one</b> row, in a panel that opens beside the menu so nothing jumps. Room for about nine more main pages before it gets tight.</p>
+  </div>
+
+  <!-- B -->
+  <div>
+    <div class="hd"><h2>B · Everything just there</h2></div>
+    <div class="win">
+      <div class="rail">
+        <div class="wm"><svg width="22" height="12" viewBox="0 0 22 12"><path d="M1 8 C5 0,9 0,12 6 S18 12,21 4" fill="none" stroke="#43dfae" stroke-width="3" stroke-linecap="round"/></svg><em>PRS<span>Flo</span></em></div>
+        <div class="rl"><span class="ic">▦</span>Dashboard</div>
+        <div class="rl"><span class="ic">▤</span>Calendar</div>
+        <div class="rl"><span class="ic">◇</span>Nadine's</div>
+        <div class="gap"></div>
+        <div class="rl"><span class="ic">◎</span>Leads &amp; clients<span class="bd hot">10</span></div>
+        <div class="rl here"><span class="ic">◉</span>Contacts</div>
+        <div class="rl"><span class="ic">·</span>Lakers</div>
+        <div class="gap"></div>
+        <div class="rl"><span class="ic">▽</span>Billing Hub<span class="bd ok">13</span></div>
+        <div class="rl"><span class="ic">·</span>Petty Cash</div>
+        <div class="rl"><span class="ic">·</span>SRS</div>
+        <div class="rl"><span class="ic">·</span>Client AP Protocols</div>
+        <div class="gap"></div>
+        <div class="rl"><span class="ic">◔</span>Daily Ops</div>
+        <div class="rl"><span class="ic">·</span>Shift Notes</div>
+        <div class="rl"><span class="ic">·</span>Memos</div>
+        <div class="rl"><span class="ic">·</span>Runner Hub</div>
+        <div class="rl"><span class="ic">·</span>Mic Inventory</div>
+        <div class="rl"><span class="ic">·</span>Engineers</div>
+        <div class="gap"></div>
+        <div class="rl"><span class="ic">◷</span>Punches</div>
+        <div class="rl"><span class="ic">·</span>Hiring</div>
+        <div class="rl"><span class="ic">·</span>Training</div>
+        <div class="gap"></div>
+        <div class="rl"><span class="ic">⚙</span>Rates</div>
+        <div class="rl"><span class="ic">·</span>Positions</div>
+        <div class="rl"><span class="ic">·</span>Room lock</div>
+        <div class="foot"><div class="rl"><span class="ic">⚙</span>Settings<span class="ct">▸</span></div></div>
+      </div>
+      <div class="stage"><i style="height:34px"></i><i style="height:70px"></i><i style="flex:1"></i></div>
+      <div class="cut"><b>Bottom of your window</b></div>
+    </div>
+    <p class="why">All 22, no clicks at all. <b>It does not fit your window.</b> At today's row size the last pages and Settings fall off the bottom, so the menu would scroll, which you ruled out in October. It fits only with every row squeezed about a fifth smaller.</p>
+  </div>
+
+</div>
+
+<div class="rules">
+  <div class="box">
+    <h3>What I need you to rule on</h3>
+    <ul>
+      <li><b>A or B.</b></li>
+      <li><b>If A, which pages are main.</b> I guessed nine: Dashboard, Calendar, Leads &amp; clients, Contacts, Billing, Daily Ops, Shift Notes, Memos, Nadine's. Swap any in or out.</li>
+      <li><b>The outline on the page you are on.</b> Today only pages inside a group get it. In A and B every page would.</li>
+      <li><b>Billing as one row.</b> In A the row opens the Billing Hub; Petty Cash, SRS and AP Protocols move to More.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h3>What stays the same</h3>
+    <ul>
+      <li><b>Who sees what.</b> Managers, billing, techs and runners keep exactly the pages they have now. They see fewer rows than you, so their menu is never tighter than these.</li>
+      <li><b>The numbers.</b> The red and green counts sit on their own page's row and are always visible.</li>
+      <li><b>The phone.</b> Same list, in the slide-out menu.</li>
+      <li><b>Settings</b> stays at the bottom.</li>
+    </ul>
+  </div>
+</div>
+
+</body>
+</html>
