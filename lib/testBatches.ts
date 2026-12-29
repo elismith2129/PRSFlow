@@ -59,12 +59,12 @@ export const TEST_BATCHES: TestBatch[] = [
     title: 'Contacts: nine lists and clients with no email',
     version: 'v1.63.0',
     date: 'Dec 28, 2026',
-    intro: "Only Eli can check these. The page is Texting & campaigns, under CRM.",
+    intro: "Only Eli can check these. The page is Contacts & campaigns, under CRM.",
     items: [
       {
         id: 'v1630-open', area: 'Contacts',
         what: 'The Contacts view opens and the Everyone number is about 2,125',
-        how: "Open Texting & campaigns and tap Contacts. Nine boxes show, each with a number. Everyone should read close to 2,125.",
+        how: "Open Contacts & campaigns. It opens on Contacts, with no Texting view. Nine boxes show, each with a number. Everyone should read close to 2,125.",
       },
       {
         id: 'v1630-lists', area: 'Contacts',

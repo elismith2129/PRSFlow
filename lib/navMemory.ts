@@ -42,7 +42,7 @@ function safe<T>(fn: () => T, fallback: T): T { try { return fn() } catch { retu
 /** The human name of a page, for the pill and the new-window menu. Base path
  *  only. Keep in step with the Rail's items. */
 export const PAGE_NAMES: Record<string, string> = {
-  '/': 'Dashboard', '/calendar': 'Calendar', '/crm': 'CRM', '/texting': 'Texting & campaigns',
+  '/': 'Dashboard', '/calendar': 'Calendar', '/crm': 'CRM', '/texting': 'Contacts & campaigns',
   '/lakers': 'Lakers', '/billing': 'Billing hub', '/petty-cash': 'Petty cash', '/srs': 'SRS',
   '/ap-protocols': 'Client AP protocols', '/memos': 'Memos', '/shift-notes': 'Shift notes',
   '/daily-ops': 'Daily ops', '/runner': 'Runner hub', '/mic-inventory': 'Mic inventory',

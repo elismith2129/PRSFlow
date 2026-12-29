@@ -680,9 +680,24 @@ const PETTY_STEPS=[
 // to whoever built it, it doesn't belong here.
 const VERSIONS=[
   {
+    ver:'v1.63.1', date:'Dec 28, 2026',
+    headline:'Texting & campaigns is now Contacts & campaigns.',
+    desc:'The Texting view is gone and the page opens on Contacts.',
+    changes:[
+      'The page is called Contacts & campaigns in the menu and opens on the Contacts view.',
+      'The Texting list is no longer shown. Clients who ticked the text-me box at registration are still recorded.',
+    ],
+    affects:'Eli only. The page is his.',
+    dev:[
+      'The /texting page has two views, Contacts and Campaigns, and opens on Contacts. Rail, title and nav-memory label renamed.',
+      'TextingListView is unmounted, not deleted; sms_opt_in and sms_consent_log are untouched. A STOP taken by phone has nowhere to be recorded until it is remounted.',
+      'The route is still /texting. No migration.',
+    ],
+  },
+  {
     ver:'v1.63.0', date:'Dec 28, 2026',
     headline:'Contacts: the email list builds itself.',
-    desc:'Texting & campaigns has a new Contacts view: everyone the studio can email, in nine ready-made lists.',
+    desc:'The campaigns page has a new Contacts view: everyone the studio can email, in nine ready-made lists.',
     changes:[
       'Contacts shows one row per person, built from client accounts, label contacts and inquiries. Nobody has to tag anyone.',
       'Nine lists keep themselves up to date: Everyone, All clients, Active clients, Lapsed clients, Labels, COD clients, Filming and events, Never booked, Reached out last month.',

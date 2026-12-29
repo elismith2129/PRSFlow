@@ -20,6 +20,23 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 ---
 
+## v1.63.1 — The Texting view is removed; the page opens on Contacts — Dec 28, 2026
+
+**Why.** Eli, on first opening v1.63.0: "it default opens up to texting. so we can ditch that page all together."
+
+**What.** `/texting` has two views now, Contacts and Campaigns, and opens on Contacts. The rail item, the page title and the nav-memory label read **Contacts & campaigns**.
+
+**Migrations.** None.
+
+**Watch-outs.**
+- **Only the view is gone.** `components/crm/TextingListView.tsx` is still in the repo, unmounted. The registration form still asks the text-me question; `clients.sms_opt_in` and `sms_consent_log` still record it. Remount the component to bring the list back.
+- **A STOP taken by phone has nowhere to be recorded** while the view is unmounted (its Opt out button was the only place). Nothing sends texts, so nothing is at risk today; put it back before texting is built.
+- The route is still `/texting`. Renaming it would break saved links and the nav memory for no gain.
+
+**Files.** `app/(main)/texting/page.tsx` · `components/layout/Rail.tsx` · `lib/navMemory.ts`.
+
+---
+
 ## v1.63.0 — Contacts: nine lists that fill themselves, and clients with no email — Dec 28, 2026
 
 **Why.** Eli: "i want to make this much more clear as far as my growing lists of people." / "for large email blasts, just having the email is the most important thing." / "having my staff 'fix' accounts is proving to never happen." Campaigns read `leads` only, grouped people by free-typed tags, and left Did Not Book people off. Stage 1 of 4 of the campaigns rework (mock `docs/design-refs/campaigns-options.html`).

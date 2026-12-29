@@ -67,7 +67,7 @@ const GROUPS: RailItem[] = [
     href: '#crm', label: 'CRM', ic: '◎',
     children: [
       { href: '/crm', label: 'Leads & clients', ic: '·' },
-      { href: '/texting', label: 'Texting & campaigns', ic: '·' },
+      { href: '/texting', label: 'Contacts & campaigns', ic: '·' },
       { href: '/lakers', label: 'Lakers', ic: '·' },
     ],
   },

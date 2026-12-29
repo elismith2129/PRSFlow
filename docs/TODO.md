@@ -9,6 +9,8 @@ Newest at the top of each group.*
 
 Mock and rulings: `docs/design-refs/campaigns-options.html`.
 
+- [ ] **Everyone read 2,070 on first open, not 2,125, and Eli could not find the no-email count.** Unexplained. Screenshot asked for. Check Admin → Errors for a failed "Loading clients for contacts". *(Dec 28)*
+- [ ] **The Texting view is unmounted (v1.63.1).** A STOP taken by phone has nowhere to be recorded until it is back. Remount `TextingListView` before any texting is built. *(Dec 28)*
 - [ ] **Run the Dec 28 test batch.** Nothing here was run against live data. First check: Everyone reads about 2,125 and the tab number about 46. *(Dec 28)*
 - [ ] **Do not send a big blast from the Campaigns tab yet.** It is still plain text with no unsubscribe link and no test send. Stage 2 replaces it. *(Dec 28)*
 - [ ] **Stage 2: send.** New campaign in three boxes (who / the email / test then send). Two ways in: upload HTML with its picture files, or a flyer (one picture plus typed headline, lines and button). The app hosts the pictures, adds the unsubscribe link and address, and builds the list on the server with `lib/contacts.ts`. Needs a migration (campaign rows, unsubscribe, picture storage). *(Dec 28)*

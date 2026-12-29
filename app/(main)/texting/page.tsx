@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase, Lead } from '@/lib/supabase'
 import { STARTER_TAGS } from '@/lib/tags'
-import { TextingListView } from '@/components/crm/TextingListView'
 import { CampaignsPanel } from '@/components/crm/CampaignsPanel'
 import { ContactsView } from '@/components/crm/ContactsView'
 import { buildContacts, CtBooking, CtClient, CtPerson } from '@/lib/contacts'
@@ -39,7 +38,14 @@ import { PageTop } from '@/components/layout/PageTop'
  * goes through the old Campaigns tab until the upload-and-send build lands.
  */
 
-type Tab = 'texting' | 'contacts' | 'campaigns'
+// THE TEXTING VIEW IS GONE (v1.63.1, Eli 2026-12-28, on first opening the page:
+// "it default opens up to texting. so we can ditch that page all together").
+// Only the view was removed. components/crm/TextingListView.tsx is still in the
+// repo, unmounted; the registration form still asks the text-me question and
+// clients.sms_opt_in / sms_consent_log still record the answer, so the list can
+// come back when texting is built. The route stays /texting so nothing that
+// links here breaks; the rail and the title now say Contacts & campaigns.
+type Tab = 'contacts' | 'campaigns'
 
 // A bare select stops at 1,000 rows. Every read here is paged to the end and
 // reports its error, so a failed page can never quietly shorten a list.
@@ -59,7 +65,6 @@ async function readAll<T>(
 }
 
 const HINTS: Record<Tab, string> = {
-  texting: 'Everyone who said yes to promotional texts. Nothing here sends anything yet.',
   contacts: 'One row per email, built from client accounts, label contacts, inquiries and the calendar. Nobody tags anyone. Active: a session in the last 6 months or one coming up. Never booked includes Did Not Book. Reached out last month: first-timers plus anyone who did not book. Counts leave out unsubscribed people. The number on this tab is client accounts with no email.',
   campaigns: 'Pick who, write the email, send. Did Not Book people are included unless you pick statuses.',
 }
@@ -77,7 +82,7 @@ export default function TextingPage() {
   // leads change. Campaigns builds its recipient list from leads; never open a
   // second leads channel for it.
   const { leadsVersion } = useWebInquiries()
-  const [tab, setTab] = useState<Tab>('texting')
+  const [tab, setTab] = useState<Tab>('contacts')
   const [query, setQuery] = useState('')
   const [leads, setLeads] = useState<Lead[]>([])
 
@@ -162,7 +167,7 @@ export default function TextingPage() {
   // contents to someone before the gate closes.
   if (profileLoading) return null
   if (!isEli || !profile) {
-    return <div className="c-bempty">Texting and campaigns are Eli&apos;s page.</div>
+    return <div className="c-bempty">Contacts and campaigns are Eli&apos;s page.</div>
   }
 
   const allTags = Array.from(new Set([...STARTER_TAGS, ...leads.flatMap(l => l.tags || [])])).sort((a, b) => a.localeCompare(b))
@@ -178,13 +183,10 @@ export default function TextingPage() {
       <div style={isMobile ? { flexShrink: 0 } : { zoom: 1 / 0.9, flexShrink: 0 }}>
         <PageTop<Tab>
           crumb="CRM"
-          title="Texting & campaigns"
+          title="Contacts & campaigns"
           hint={<Hint tip={HINTS[tab]} />}
-          search={tab === 'texting' ? { value: query, onChange: setQuery, placeholder: 'Search the text list — name, email, phone…' }
-            : tab === 'contacts' ? { value: query, onChange: setQuery, placeholder: 'Search contacts — name or email…' }
-            : undefined}
+          search={tab === 'contacts' ? { value: query, onChange: setQuery, placeholder: 'Search contacts — name or email…' } : undefined}
           views={[
-            { key: 'texting', label: 'Texting' },
             { key: 'contacts', label: 'Contacts', count: built.missing.length || null, title: built.missing.length ? `${built.missing.length} client accounts have no email` : undefined },
             { key: 'campaigns', label: 'Campaigns' },
           ]}
@@ -192,12 +194,6 @@ export default function TextingPage() {
           onView={k => { setQuery(''); setTab(k) }}
         />
       </div>
-
-      {tab === 'texting' && (
-        <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
-          <TextingListView search={query} />
-        </div>
-      )}
 
       {tab === 'contacts' && (
         <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>

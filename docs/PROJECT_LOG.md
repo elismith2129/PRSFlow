@@ -409,6 +409,8 @@ Eli asked how to send a campaign, then: "i want to make this much more clear as 
 
 **Rejected.** A SQL view or RPC for the list (the device shell cannot reach Supabase, so it could not be tested; the TypeScript version was run against sample rows and the send route can share it). Requiring an email on a new lead (about 3 in 10 inquiries are phone only; forcing it on a call gets fake addresses). A silent backfill of client emails (offered in the box instead; nothing is written without a click).
 
+**Same day, after the push (v1.63.1).** Eli opened it: "it default opens up to texting. so we can ditch that page all together." The Texting view is unmounted, the page opens on Contacts, and the rail and title say Contacts & campaigns. The component and the opt-in data are kept (Claude's call: he said ditch the page, not the consent record). He also read **2,070 on Everyone against the 2,125 counted in SQL**, and could not find the no-email count. Not yet explained: the SQL counted any non-empty email string and the app only counts strings shaped like an address, which would lower it, but 2,070 is also close to the 2,076 that leads alone give, which is what a failed clients read would look like. Asked for a screenshot before guessing.
+
 **Not done yet (stages 2 to 4, on the TODO).** Upload + flyer + test send + unsubscribe link; metrics from Resend; the nudge reminder. Until stage 2 the old Campaigns tab is still the only way to send, still plain text with no unsubscribe link.
 
 ### December 22, 2026 — The red lines come off Eli's page (v1.62.1)
