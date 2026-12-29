@@ -59,7 +59,7 @@ const quiet: React.CSSProperties = {
   fontFamily: 'Inter', fontSize: 9.5, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--c-fg-3)',
 }
 
-export function ContactsView({ contacts, missing, monthLabel, search, loading, onChanged }: {
+export function ContactsView({ contacts, missing, monthLabel, search, loading, onChanged, onEmail }: {
   contacts: Contact[]
   missing: MissingClient[]
   /** Last calendar month's name, for the nudge card's hover title. */
@@ -68,6 +68,8 @@ export function ContactsView({ contacts, missing, monthLabel, search, loading, o
   loading: boolean
   /** Called after a client email is saved, so the page re-reads at once. */
   onChanged: () => void
+  /** "Email this list": open the campaign builder with this list picked. */
+  onEmail: (list: ContactListKey) => void
 }) {
   const [list, setList] = useState<ContactListKey>('everyone')
   const [fixing, setFixing] = useState(false)
@@ -186,8 +188,11 @@ export function ContactsView({ contacts, missing, monthLabel, search, loading, o
             <span style={{ fontFamily: "'Archivo Black', sans-serif", fontWeight: 400, fontSize: 15, color: 'var(--c-fg)' }}>{current.label}</span>
             <span style={{ ...mono, flex: 1 }}>
               {loading ? 'loading' : `${(rows.length - unsub).toLocaleString()} ${rows.length - unsub === 1 ? 'person' : 'people'}`}
-              {!loading && unsub > 0 ? ` · ${unsub} unsubscribed` : ''}
+              {!loading && unsub > 0 ? ` · ${unsub} left off` : ''}
             </span>
+            {!loading && counts[list] > 0 && (
+              <button type="button" className="c-btn" style={{ padding: '9px 16px', fontSize: 11 }} onClick={() => onEmail(list)}>Email this list</button>
+            )}
             {missing.length > 0 && (
               <button type="button" className="c-soft" onClick={() => setFixing(true)} title="Client accounts with no email on file" style={{ background: 'var(--c-wash2)' }}>
                 <span style={{ color: 'var(--c-st-warm)' }}>{missing.length}</span>&nbsp;{missing.length === 1 ? 'client with no email' : 'clients with no email'}
@@ -260,7 +265,9 @@ export function ContactsView({ contacts, missing, monthLabel, search, loading, o
                 <span style={cell}>{c.billing || '—'}</span>
                 <span style={mono}>{fmtDay(c.lastSession)}</span>
                 <span style={mono}>{c.sessions || '—'}</span>
-                <span style={quiet}>{c.unsubscribed ? 'Unsubscribed' : ''}</span>
+                <span style={{ ...quiet, color: c.blocked === 'bounced' || c.blocked === 'complained' ? 'var(--c-st-hot)' : 'var(--c-fg-3)' }}>
+                  {c.blocked === 'bounced' ? 'Bounced' : c.blocked === 'complained' ? 'Marked spam' : c.unsubscribed ? 'Unsubscribed' : ''}
+                </span>
               </div>
             ))}
             {!loading && rows.length === 0 && <div className="c-bempty">{search ? 'No one on this list matches the search.' : 'No one is on this list.'}</div>}

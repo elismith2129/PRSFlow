@@ -23,8 +23,10 @@
 //    misreading of the label.)
 //  - A SESSION is a booking card whose status is confirmed, lockout or tenant.
 //    Tours, tech, open hours, tentative holds and cancelled days are not.
-//  - UNSUBSCRIBED is email_opt_out on any lead or client carrying the email.
-//    Such a person stays visible and is never counted as sendable.
+//  - UNSUBSCRIBED is email_opt_out on any lead or client carrying the email, or
+//    a row in email_suppressions (v1.65.0: the unsubscribe link, a bounce, a
+//    spam complaint). Such a person stays visible and is never counted as
+//    sendable. `blocked` says which it was.
 
 export interface CtClient {
   id: string
@@ -83,7 +85,10 @@ export interface Contact {
   /** A session in the last ACTIVE_DAYS days, or one coming up. */
   active: boolean
   filmingOrEvent: boolean
+  /** Not sendable, for any of the reasons in `blocked`. */
   unsubscribed: boolean
+  /** Why: they unsubscribed, the address bounced, or they marked it as spam. */
+  blocked: 'unsubscribed' | 'bounced' | 'complained' | null
   allStar: boolean
   /** On the monthly nudge list: reached out last calendar month and is a
    *  first-timer or did not book. */
@@ -185,9 +190,16 @@ export function buildContacts(input: {
   clients: CtClient[]
   people: CtPerson[]
   bookings: CtBooking[]
+  /** Rows of email_suppressions. Optional so older callers still work. */
+  suppressed?: { email: string; reason: string | null }[]
   today: string
 }): { contacts: Contact[]; missing: MissingClient[]; monthLabel: string } {
   const { leads, clients, people, bookings, today } = input
+  const blockedBy = new Map<string, 'unsubscribed' | 'bounced' | 'complained'>()
+  for (const r of input.suppressed ?? []) {
+    const e = (r.email || '').trim().toLowerCase()
+    if (e) blockedBy.set(e, r.reason === 'bounced' ? 'bounced' : r.reason === 'complained' ? 'complained' : 'unsubscribed')
+  }
   const cutoff = shiftDay(today, -ACTIVE_DAYS)
   const month = lastMonth(today)
 
@@ -347,7 +359,8 @@ export function buildContacts(input: {
       sessions,
       active: isClient && (upcoming || (!!last && last >= cutoff)),
       filmingOrEvent: film,
-      unsubscribed: a.optOut,
+      unsubscribed: a.optOut || blockedBy.has(a.email),
+      blocked: blockedBy.get(a.email) ?? (a.optOut ? 'unsubscribed' : null),
       allStar: a.star,
       nudge,
     })
@@ -405,3 +418,59 @@ export const CONTACT_LISTS: { key: ContactListKey; label: string; is: (c: Contac
   { key: 'never', label: 'Never booked', is: c => !c.isClient },
   { key: 'nudge', label: 'Reached out last month', is: c => c.nudge },
 ]
+
+// ── WHO A CAMPAIGN GOES TO (v1.65.0, Eli 2026-12-29: "should be able to build
+// custom list or select multiple from the ones we have") ────────────────────
+// An audience is any number of the nine lists (their union), plus people added
+// by hand, minus people taken off by hand. No lists and some added people is a
+// hand-picked list. The page and the send route both call audienceOf(), so the
+// number on the button and the number the server arrives at come from one rule.
+
+export type Audience = { lists: ContactListKey[]; add: string[]; remove: string[] }
+
+/** Make whatever the browser posted safe to use: known list keys only,
+ *  lower-case addresses, nothing absurdly long. */
+export function cleanAudience(raw: unknown): Audience {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as { lists?: unknown; add?: unknown; remove?: unknown }
+  const keys = new Set<string>(CONTACT_LISTS.map(l => l.key))
+  const strings = (v: unknown): string[] => (Array.isArray(v) ? v : [])
+    .filter((x): x is string => typeof x === 'string').map(x => x.trim().toLowerCase()).filter(Boolean).slice(0, 5000)
+  return {
+    lists: Array.from(new Set(strings(r.lists).filter(k => keys.has(k)))) as ContactListKey[],
+    add: Array.from(new Set(strings(r.add))),
+    remove: Array.from(new Set(strings(r.remove))),
+  }
+}
+
+export function audienceOf(contacts: Contact[], a: Audience): {
+  /** Who will be emailed. */
+  people: Contact[]
+  /** Everyone the lists and hand-picks reach, before anyone is left off. */
+  matched: number
+  /** Reached, but unsubscribed / bounced / marked spam, so left off. */
+  blocked: number
+  label: string
+} {
+  const chosen = CONTACT_LISTS.filter(l => a.lists.includes(l.key))
+  const add = new Set(a.add)
+  const remove = new Set(a.remove)
+  const people: Contact[] = []
+  let matched = 0
+  let blocked = 0
+  let addedN = 0
+  let removedN = 0
+  for (const c of contacts) {
+    const byList = chosen.some(l => l.is(c))
+    const byHand = add.has(c.email)
+    if (!byList && !byHand) continue
+    if (remove.has(c.email)) { removedN += 1; continue }
+    matched += 1
+    if (c.unsubscribed) { blocked += 1; continue }
+    if (!byList) addedN += 1
+    people.push(c)
+  }
+  const names = chosen.map(l => l.label)
+  const base = names.length === 0 ? 'Hand-picked' : names.length <= 2 ? names.join(' + ') : `${names.length} lists`
+  const label = names.length === 0 ? base : `${base}${addedN ? ` + ${addedN}` : ''}${removedN ? ` − ${removedN}` : ''}`
+  return { people, matched, blocked, label }
+}

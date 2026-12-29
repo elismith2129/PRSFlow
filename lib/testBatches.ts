@@ -56,8 +56,8 @@ export type TestBatch = {
 export const TEST_BATCHES: TestBatch[] = [
   {
     id: 'dec-28-2026-contacts',
-    title: 'Contacts, and the menu without drop-downs',
-    version: 'v1.64.0',
+    title: 'Contacts, campaigns, and the menu without drop-downs',
+    version: 'v1.65.0',
     date: 'Dec 28, 2026',
     intro: "Eli checks these. One Menu item needs a manager or billing login.",
     items: [
@@ -90,6 +90,61 @@ export const TEST_BATCHES: TestBatch[] = [
         id: 'v1630-save', area: 'Contacts',
         what: 'Saving an email takes the client off the list',
         how: "On the no-email list, type a real email for one client and press Save. The row goes and the number drops by one. Open that client in the CRM: the email is on the account.",
+      },
+      {
+        id: 'v1650-flyer', area: 'Campaigns',
+        what: 'A flyer builds and the preview shows it',
+        how: "Contacts, Campaigns tab, New campaign. Tap Flyer. Type a subject, choose a picture, type a headline and a line or two, a button and a link. Tap Build the email. The preview shows the picture, your text, the button, and the studio address with Unsubscribe at the bottom.",
+      },
+      {
+        id: 'v1650-test', area: 'Campaigns',
+        what: 'The test arrives in your inbox and looks right on your phone',
+        how: "Tap Send a test. Open the email on your phone. The picture loads, your first name is where you typed [First Name], the subject starts with [TEST].",
+      },
+      {
+        id: 'v1650-lock', area: 'Campaigns',
+        what: 'The real send is locked until a test is sent, and locks again when you change the email',
+        how: "Before the test, the Send to button is greyed out. After the test it lights up. Change the subject: it greys out again until you build and test again.",
+      },
+      {
+        id: 'v1650-small', area: 'Campaigns',
+        what: 'A send to a list of one or two arrives, once each',
+        how: "First make a lead with a second email address of your own, created this month. Pick a list it is on that has very few people. Tap Send, then tap again. Each address gets the email exactly once.",
+      },
+      {
+        id: 'v1650-unsub', area: 'Campaigns',
+        what: 'Unsubscribe takes the address off every list',
+        how: "In that email, tap Unsubscribe, then the button on the page. Back in the app, find the address on Contacts: its status reads Unsubscribed and the list count dropped by one.",
+      },
+      {
+        id: 'v1650-archive', area: 'Campaigns',
+        what: 'The campaign is in Past campaigns with its numbers',
+        how: "Campaigns tab. The send is listed with People filled in. After the Resend hookup is done, open the email and tap its button: within a minute Opened and Clicked move. Tap the row to see the names.",
+      },
+      {
+        id: 'v1650-html', area: 'Campaigns',
+        what: 'An uploaded HTML email finds its pictures',
+        how: "New campaign, Upload HTML. Choose the .html file and all its pictures. Build. Every picture shows in the preview and Every picture loads is ticked. Leave one picture out and build again: it names the missing one and will not unlock.",
+      },
+      {
+        id: 'v1650-multi', area: 'Campaigns',
+        what: 'Two lists add up without counting anyone twice, and one person can be added or taken off',
+        how: "New campaign. Tap Active clients and Filming and events so both are lit: the big number is less than the two added together if anyone is on both. Type a name in the box under it and tap Add or Take off: the number moves by one and a small tag appears. Tap the tag to undo.",
+      },
+      {
+        id: 'v1650-schedule', area: 'Campaigns',
+        what: 'A scheduled send waits, then arrives at its time',
+        how: "With a list of one or two of your own addresses and a tested email, tap Schedule, pick a time 15 minutes away, tap the button twice. Past campaigns shows it with the time and a Cancel button. Nothing arrives until that time; then it does.",
+      },
+      {
+        id: 'v1650-cancel', area: 'Campaigns',
+        what: 'Cancelling a scheduled send stops it',
+        how: "Schedule another one 30 minutes away. In Past campaigns tap its Cancel button twice. It reads Cancelled, and nothing arrives at the time.",
+      },
+      {
+        id: 'v1650-nudge', area: 'Campaigns',
+        what: 'The nudge line shows and Skip clears it',
+        how: "On the Campaigns tab a line says the nudge is due, with a number. Tap Start: New campaign opens with Reached out last month picked. Go back and tap Skip: the line goes away until next month.",
       },
       {
         id: 'v1640-flat', area: 'Menu',

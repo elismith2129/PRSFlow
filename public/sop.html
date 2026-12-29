@@ -680,6 +680,33 @@ const PETTY_STEPS=[
 // to whoever built it, it doesn't belong here.
 const VERSIONS=[
   {
+    ver:'v1.65.0', date:'Dec 28, 2026',
+    headline:'Campaigns: upload your email, test it, send it, see who clicked.',
+    desc:'The Campaigns tab on Contacts is rebuilt. Emails carry pictures, an unsubscribe link and the studio address, and every send has results.',
+    changes:[
+      'New campaign has three boxes: who gets it, the email, and test then send.',
+      'The email can be an HTML file you made elsewhere, with its pictures, or a flyer: one picture, a headline, a few lines and a button.',
+      'The app stores the pictures and adds the studio address and the unsubscribe link by itself.',
+      'You must send yourself a test before the real send unlocks. The real send takes two taps.',
+      'Anyone who unsubscribes, or whose address bounces, is left off every future send automatically.',
+      'Past campaigns show sent, delivered, opened, clicked, bounced and unsubscribed. Tap one to see the people.',
+      'On Contacts, each list has an Email this list button.',
+      'A campaign can go to more than one list at once, and you can add or take off single people by name.',
+      'A campaign can be scheduled for later, up to 29 days ahead, and cancelled any time before it goes.',
+      'On the 1st of the month you get a reminder to send the nudge to the people who reached out last month.',
+    ],
+    affects:'Eli and the other owners. Nobody else can open it.',
+    dev:[
+      'CampaignsView replaces CampaignsPanel. /api/campaigns/draft builds and stores the email (pictures to the public campaign-assets bucket, footer added); /test mails the owner; /send builds the list on the server with lib/contacts, checks the confirmed count, queues email_campaign_recipients and sends through the Resend batch endpoint, resumable.',
+      '/api/unsubscribe is public: GET shows a button, POST unsubscribes. email_suppressions is the live never-email list and lib/contacts honours it.',
+      '/api/resend-webhook (signature checked by hand, no new package) records delivered, opened, clicked, bounced, complained; a bounce or complaint suppresses the address.',
+      '/api/cron/nudge-reminder emails Eli on the 1st. The old /api/send-campaign answers 410.',
+      'Audience = lists (union) + added − removed, one rule in lib/contacts audienceOf, stored on the campaign. Scheduling hands the emails to Resend with scheduled_at; /api/campaigns/cancel pulls them back one by one. A scheduled send is frozen when scheduled.',
+      'Migrations 20261228150000_campaigns_send.sql then 20261229120000_campaign_audience_schedule.sql must run before the push. Vercel needs NEXT_PUBLIC_APP_URL and RESEND_WEBHOOK_SECRET; Resend needs the webhook and open and click tracking turned on.',
+      'NOT run end to end: the email assembly and signature check were tested with sample input; the routes, SQL and page have not executed. Send to one or two addresses first.',
+    ],
+  },
+  {
     ver:'v1.64.1', date:'Dec 28, 2026',
     headline:'The Campaigns tab is easier to read.',
     desc:'Bigger text, bigger buttons. Nothing about how it works has changed.',

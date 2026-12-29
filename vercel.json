@@ -15,7 +15,10 @@
     {
       "path": "/api/cron/flo-briefing",
       "schedule": "50 16 * * *"
+    },
+    {
+      "path": "/api/cron/nudge-reminder",
+      "schedule": "0 17 1 * *"
     }
   ]
 }
-

@@ -20,6 +20,70 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 ---
 
+## v1.65.0 — Campaigns: upload or flyer, test, send, unsubscribe, results, and the monthly nudge — Dec 28, 2026
+
+**Why.** Eli: "ok lets keep going and finish this build." Stages 2 to 4 of the campaigns rework (mock `docs/design-refs/campaigns-options.html`). Until now a campaign was plain text, to a list the browser built from leads only, with no unsubscribe link, no test and one row of sent / failed.
+
+**What.**
+- **New campaign** (`components/crm/CampaignsView.tsx`), three boxes: who · the email · test, then send. The email is an uploaded `.html` file with its pictures, or a **flyer** (one picture, a headline, a few lines, a button). The real send unlocks only when the email is built, every picture resolves, it is under 100 KB, and a test has been sent; changing the email locks it again; then it takes two taps.
+- **The server builds the email and the list.** `/api/campaigns/draft` stores pictures in the public `campaign-assets` bucket, points the HTML at them, strips scripts, adds the postal address + unsubscribe footer, saves a draft. `/api/campaigns/test` mails it to the signed-in owner. `/api/campaigns/send` works out who is on the list with `lib/contacts.ts`, refuses if that count differs from the one confirmed on the page (409), queues one `email_campaign_recipients` row per person and mails them through Resend's batch endpoint. It answers with how many remain and the page calls again; a closed tab leaves the rest queued and **Finish sending** in the archive resumes.
+- **Unsubscribe**: `/api/unsubscribe?r=<recipient id>`, public. GET shows one button; POST does it (the button, or a mail app's one-tap via the `List-Unsubscribe` headers). Writes `email_suppressions`. `lib/contacts.ts` now takes those rows and leaves a suppressed address out of every list, with the reason on `Contact.blocked`.
+- **Results**: `/api/resend-webhook` (signature checked, `lib/server/resendWebhook.ts`) stamps delivered / opened / clicked / bounced / complained on the recipient row; a bounce or complaint also suppresses the address. The archive shows six numbers per campaign (`email_campaign_stats` view) and the people behind each.
+- **The monthly nudge**: `/api/cron/nudge-reminder` emails Eli on the 1st with the size of the Reached out last month list; the same reminder sits at the top of Campaigns until he sends or skips. It mails no client by itself.
+- Contacts gets **Email this list**. `/api/send-campaign` is a 410 stub and `CampaignsPanel` is unmounted.
+- **More than one list, and hand-picked people** (Eli, Dec 29: "should be able to build custom list or select multiple from the ones we have"). Who is any number of the nine lists (their union), plus people added by hand, minus people taken off. `lib/contacts.ts` `audienceOf()` is the one rule, used by the page and by the send route; the audience is stored on the campaign (`audience` jsonb).
+- **Send later** ("a scheduler would be dope"). With a time picked, every email is handed to Resend at once carrying `scheduled_at`; Resend holds them. Recipient rows read `scheduled` until Resend reports them sent. `/api/campaigns/cancel` pulls a scheduled campaign back, one email at a time, resumable (**Finish cancelling**). Unsubscribing, bouncing or complaining also pulls back anything scheduled to that address.
+
+**Migrations.** Two, in this order, **both before the push.** `20261228150000_campaigns_send.sql`: seven columns on `email_campaigns`, tables `email_campaign_recipients` and `email_suppressions`, view `email_campaign_stats`, public bucket `campaign-assets`, realtime. Read-back `7 / 2 / 1 / 1`. Then `20261229120000_campaign_audience_schedule.sql`: `audience` and `scheduled_for` on `email_campaigns`, and the view regrown with `scheduled` and `cancelled` at the end. Read-back `2 / 13`.
+
+**Setup that is not code (Eli).**
+- Vercel env `NEXT_PUBLIC_APP_URL` = the live address. Unsubscribe links are built from it.
+- In Resend: a webhook to `<live address>/api/resend-webhook` for delivered, opened, clicked, bounced, complained and failed; its signing secret into Vercel as `RESEND_WEBHOOK_SECRET`; open and click tracking turned on for the sending domain. Without these, sending works and the results read 0.
+- Check the Resend plan's daily and monthly allowance before a list of 2,000.
+
+**Watch-outs.**
+- **NOT RUN END TO END.** The device shell cannot reach Supabase or Resend and cannot run a Next build. What was run: the email assembly, picture rewriting, footer, flyer, text twin, signature check and suppression logic, against sample input (36 checks); tsc; selftest. The routes, the SQL and the page have not executed once. **First real use: build a flyer, send the test, then send to a list of one or two (make a lead with your own second address) before anything larger.**
+- **Nobody twice.** A person leaves the queue only after Resend answers for their batch, and each batch carries an `Idempotency-Key` of campaign + first queued id. Do not change how a batch is cut without thinking about that key.
+- **Out of quota is not failure.** A 429 or 5xx stops the run and leaves people queued (the page says how many); only a 4xx about the batch itself marks them failed.
+- **A scheduled send is frozen at the moment it is scheduled.** The people are whoever was on the lists then; someone who inquires afterwards is not added. That is deliberate: the number confirmed is the number that goes.
+- **The app never wakes up to send.** Scheduling rides on Resend's `scheduled_at` (30 days at most; the page allows 10 minutes to 29 days). The app's own crons are daily, so there is no timer here to break. A scheduled campaign's status stays `scheduled` in the database for good; the page treats one past its time as sent.
+- **Cancelling is slow for a big list** (one call per email) and **a half-finished cancel still sends the rest.** The archive says how many are still going out and offers Finish cancelling. A cancelled email cannot be re-scheduled; send a new campaign.
+- `list_key` is `nudge` whenever the nudge list is part of the audience (the monthly reminder looks for it), the list's own key for one plain list, otherwise `custom`. A cancelled nudge does not count as done.
+- **GET never unsubscribes.** Mail scanners open every link. Keep the mutation on POST.
+- The webhook follows Svix's manual scheme by hand (no `svix` / `resend` package). The body must be read as raw text before parsing or every signature fails.
+- Pictures: JPG / PNG / GIF / WebP, 2 MB each, 20 at most, 4 MB a request (Vercel's body limit). A flyer picture is shrunk to 1,200px in the browser first. SVG is refused: Gmail does not show it.
+- `campaign-assets` is public on purpose. Never put anything else in it.
+- The postal address in the footer is `STUDIO_POSTAL` in `lib/campaignEmail.ts`. **Eli to confirm it is the right mailing address.**
+- Opens are rough (Apple Mail loads pictures unasked). A tap on Unsubscribe is not counted as a click.
+- Only the `owner` role can use any of it. The reminder cron checks the Los Angeles date itself and does nothing off the 1st.
+- `leads.email_opt_out` / `clients.email_opt_out` are still honoured but nothing sets them now; `email_suppressions` is the live list. The Nov 16 opt-in question (business registration) is settled as opt-out, the CAN-SPAM model.
+
+**Files.** `components/crm/CampaignsView.tsx` · `components/crm/ContactsView.tsx` · `app/(main)/texting/page.tsx` · `lib/campaignEmail.ts` · `lib/contacts.ts` · `lib/server/campaigns.ts` · `lib/server/resendWebhook.ts` · `app/api/campaigns/{draft,test,send,cancel}/route.ts` · `app/api/unsubscribe/route.ts` · `app/api/resend-webhook/route.ts` · `app/api/cron/nudge-reminder/route.ts` · `app/api/send-campaign/route.ts` · `vercel.json` · `.env.local.example` · the two migrations.
+
+---
+
+## v1.64.2 — HOTFIX: invoice reads go in batches (the nightly readable backup was failing) — Dec 29, 2026
+
+**Why.** Eli: "the backups are failing" (GitHub, Daily Backup). The JSON backup step was green. The second step, the readable Google Sheet, was red: `Readable backup failed: fetchInvoices returned nothing but work_orders has 511 rows`.
+
+**Cause (inferred, not seen).** `fetchInvoices` (lib/billing.ts) read the line items for every work order with `.in('work_order_id', ids)`. supabase-js writes every id into the request address; 36 characters each, so at around 430 to 440 work orders the address passes roughly 16 KB and the server refuses it. The read errors, `fetchInvoices` returns `[]`, and the backup's own guard stops the run. Nothing in this code had changed since Nov 17; the business grew into it. The exact server error was never seen because the script threw before printing it, and the device shell cannot reach Supabase. The next run's log will confirm or name something else.
+
+**What.**
+- `inBatches()` in lib/billing.ts: the four line-item reads (`studio_time_rows`, `rental_rows`, `payment_rows`, `wo_expenses`) and the AP `clients` read go 100 ids at a time, in parallel, and are joined. Same columns, same results.
+- `wo_expenses` errors are now checked with the other three. A failed food read used to pass silently and bill short.
+- scripts/readable-backup.ts: the "returned nothing" error now prints the recorded read failures, so the log says why.
+
+**Migrations.** None.
+
+**Watch-outs.**
+- **The billing hub runs the same function.** If the cause is right, the hub was at or over the same limit; ask billing whether the hub showed "Loading invoices failed" in the last few days.
+- Batches of 100 also keep each answer under PostgREST's default 1,000-row cap, which truncates WITHOUT an error. Not verified whether this project's cap was ever raised or ever bit; worth a check of `studio_time_rows` count against what the hub loads.
+- Other `.in(…, allIds)` reads elsewhere in the app can hit the same wall as tables grow. Not audited.
+- **Committed alone** (`lib/billing.ts`, `scripts/readable-backup.ts`) because another chat's campaigns work (v1.65.0, two unrun migrations) was uncommitted in the tree. This entry and the PROJECT_LOG / TODO lines ride along with that work's commit. No `sop.html` note: nothing staff-facing changed.
+- Not fixed: the workflow's Node 20 deprecation warning on `actions/checkout@v4` / `setup-node@v4`. A warning, not the failure.
+
+---
+
 ## v1.64.1 — The Campaigns tab reads bigger — Dec 28, 2026
 
 **Why.** Eli, with a screenshot of the Campaigns tab: "same thing here as landing page. everything so small."

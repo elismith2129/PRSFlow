@@ -381,6 +381,47 @@ See the "Security hardening" Decisions Log subsection for what shipped. Original
 
 ## 4. Session Notes
 
+### December 29, 2026 — The backup that grew out of its address (v1.64.2 hotfix)
+
+Eli: "real quick, the backups are failing … on github." Two screenshots later: the JSON backup step passes; the readable Google Sheet step fails with "fetchInvoices returned nothing but work_orders has 511 rows."
+
+**Reading it.** No code in that path had changed since Nov 17, so this was growth, not a regression. `fetchInvoices` asks for the line items of every work order in one request with all the ids in the address. At 511 work orders that address is past what the server takes. The guard written on Oct 28 ("an EMPTY table is checked too — 'no work orders' is never true") did its job: it refused to write an empty Billing sheet over a good one.
+
+**What was not known.** The actual server error. The script threw its own message before printing the recorded read failure, and Supabase cannot be reached from the device shell. So the fix is two things: batch the reads (right regardless), and make the script print the reason next time.
+
+**Claude's calls.** Fixed without a go-ahead because Eli reported a failure, the change is small, and the same function feeds the billing hub. Committed as two files only: another chat had campaigns work and two unrun migrations uncommitted, and `git add -A` would have shipped them.
+
+### December 28, 2026 — Campaigns can send properly (v1.65.0, stages 2 to 4)
+
+Eli, after the Contacts and menu work: "ok lets keep going and finish this build."
+
+**What "finish" meant.** The mock's sections 3 to 5: build the email elsewhere and upload it (or a flyer), test, send, unsubscribe, see results, and the monthly nudge reminder. All of it is in v1.65.0.
+
+**The decisions that matter later.**
+- **The server builds the list.** The old route mailed whatever the browser posted. Now the browser names a list and the server works it out from the same `lib/contacts.ts` the page draws, then refuses if its count is not the one the person confirmed. A list can no longer be quietly different from the number on the button.
+- **Unsubscribes are keyed by address**, in their own table, not by flipping a flag on lead rows. One person is many lead rows and maybe a client; the address is the only thing they all share.
+- **A link never unsubscribes on GET.** Scanners open links. The page has a button; mail apps get the one-tap header.
+- **Out of quota stops the run; it does not fail the list.** People stay queued and Finish sending resumes.
+- **No new packages.** Resend by plain fetch (as `lib/sendMail` already does), the webhook signature by hand.
+- **Results live per person**, so "who clicked" is a list he can call, which is what he wanted the numbers for.
+
+**Claude's calls, for Eli to overrule.**
+- The reminder is an email to him AND a line at the top of Campaigns (offered Dec 28; he did not pick, said keep going).
+- Skip is recorded as a campaign row with status skipped, so no extra table.
+- The footer address is 6245 Santa Monica Blvd, Los Angeles, CA 90038. He gave the street; the city and ZIP are Claude's and need his eye.
+- 100 KB is a hard stop, not a warning: past it Gmail clips the email and the unsubscribe link is the part that gets cut.
+- The opt-in question from Nov 16 is closed as opt-out.
+- The old route is a 410 stub and the old panel is left unmounted, because deleting files from the device shell needs a prompt.
+
+**Dec 29, before it was pushed.** Eli read the "not built" list and asked for two of them: "should be able to build custom list or select multiple from the ones we have. and yes a scheduler would be dope." Both went into the same unpushed v1.65.0.
+- **Who** became any number of the nine lists, plus people added by hand, minus people taken off. One function, `audienceOf`, on both sides of the wire. No saved custom lists: a hand-picked audience belongs to the campaign it was made for (Claude's call; say if he wants to keep and reuse one).
+- **Scheduling** rides on Resend holding the emails, because this app has nothing that wakes up more than once a day and a new timer could not be tested from here. The cost: a scheduled send is frozen when scheduled, and cancelling is one call per email. He was told both.
+- Rejected: a Vercel cron every few minutes (fails the deploy on a plan that only allows daily crons, and the plan is not known from the repo); Supabase pg_cron calling the app (a secret pasted into SQL, untestable here).
+
+**The honest state.** None of it has run against the database or Resend. The pure parts were tested with sample input; the rest was type-checked. He was told to send to a list of one or two first.
+
+**Rejected.** A PDF attachment and a picture-only email (answered earlier the same day). Resend's own Broadcasts and Audiences (a second contact list, the exact thing this rework removes). A background queue on a timer (Vercel crons here are daily; the page-driven loop with a resume button does the job). Counting the unsubscribe tap as a click.
+
 ### December 28, 2026 — The menu loses its drop-downs (v1.64.0)
 
 Raised by Eli while testing Contacts: "im really not liking the nav bar everything is condensed at the top and you have to drop down everything i think i want to move back to the main stuff not having drop down its just there. will assess if we add more stuff. you could mock this for me."

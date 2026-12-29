@@ -5,6 +5,14 @@ says what's still owed. Add when something is parked, strike when it ships
 (move it to the CHANGELOG), and date every line so stale items are obvious.
 Newest at the top of each group.*
 
+## Backup hotfix (Dec 29, v1.64.2)
+
+- [ ] **Re-run Daily Backup by hand** after the push (GitHub → Actions → Daily Backup → Run workflow) and check both steps go green. If the Sheet step is still red, its log now says why; paste it. *(Dec 29)*
+- [ ] **Ask billing:** did the billing hub show "Loading invoices failed" or an empty list in the last few days? Same code, same limit. *(Dec 29)*
+- [ ] **Check the 1,000-row cap.** Compare `select count(*) from studio_time_rows` with what the hub loads; if the project's max-rows was never raised, long reads elsewhere may be cut short without an error. *(Dec 29)*
+- [ ] **Not audited:** other reads that put every id in one request (`.in(…, allIds)`) will hit the same wall as tables grow. *(Dec 29)*
+- [ ] **Workflow housekeeping:** move `actions/checkout` and `actions/setup-node` off v4 to clear the Node 20 warning. *(Dec 29)*
+
 ## The menu without drop-downs (Dec 28, v1.64.0)
 
 - [ ] **Run `20261228120000_menu_prefs.sql` before the push** (SQL box in the Dec 28 chat). Expect `table_ready = 1`, `policies = 3`. *(Dec 28)*
@@ -22,15 +30,23 @@ Mock and rulings: `docs/design-refs/campaigns-options.html`.
 - [ ] **About 55 email fields hold junk or a typo** (7 of them on client accounts, which is why the no-email list reads 53, not 46). The client ones are on the no-email list. A query to list the lead ones is in the Dec 28 chat if Eli wants to rescue the typos. *(Dec 28)*
 - [ ] **The Texting view is unmounted (v1.63.1).** A STOP taken by phone has nowhere to be recorded until it is back. Remount `TextingListView` before any texting is built. *(Dec 28)*
 - [ ] **Run the Dec 28 test batch.** Nothing here was run against live data. First check: Everyone reads about 2,125 and the tab number about 46. *(Dec 28)*
-- [ ] **Do not send a big blast from the Campaigns tab yet.** It is still plain text with no unsubscribe link and no test send. Stage 2 replaces it. *(Dec 28)*
-- [ ] **Stage 2: send.** New campaign in three boxes (who / the email / test then send). Two ways in: upload HTML with its picture files, or a flyer (one picture plus typed headline, lines and button). The app hosts the pictures, adds the unsubscribe link and address, and builds the list on the server with `lib/contacts.ts`. Needs a migration (campaign rows, unsubscribe, picture storage). *(Dec 28)*
-- [ ] **Stage 3: metrics.** Resend reports delivered / opened / clicked / bounced back to the app; the archive shows them per campaign with the people behind each number. Bounced addresses are switched off. Needs a Resend webhook set up by Eli. *(Dec 28)*
-- [ ] **Stage 4: the monthly nudge reminder.** On the 1st, an email to Eli with the Reached out last month count, plus a line at the top of Campaigns until he sends or skips. Eli to confirm email + line, or one of the two. *(Dec 28)*
+- [ ] **Run `20261228150000_campaigns_send.sql` before the v1.65.0 push** (SQL box in the Dec 28 chat). Expect 7 / 2 / 1 / 1. *(Dec 28)*
+- [ ] **Vercel: set `NEXT_PUBLIC_APP_URL`** to the live address if it is not already (unsubscribe links use it), then redeploy. *(Dec 28)*
+- [ ] **Resend hookup for results:** add a webhook to `/api/resend-webhook` (delivered, opened, clicked, bounced, complained, failed), put its signing secret in Vercel as `RESEND_WEBHOOK_SECRET`, turn on open and click tracking for the domain. Until then results read 0. *(Dec 28)*
+- [ ] **Check the Resend plan's allowance** before a list of 2,000. Out of quota stops the send part-way and leaves the rest queued (Finish sending resumes). *(Dec 28)*
+- [ ] **FIRST REAL USE: send to one or two addresses.** v1.65.0 has not run end to end. Flyer, test, a list of one or two, unsubscribe, check the archive. The eight Campaigns items in the Dec 28 test batch. *(Dec 28)*
+- [ ] **Eli to confirm the footer address:** 6245 Santa Monica Blvd, Los Angeles, CA 90038 (`STUDIO_POSTAL`, `lib/campaignEmail.ts`). It prints on every campaign. *(Dec 28)*
+- [ ] **Delete two dead files** at the next cleanup: `components/crm/CampaignsPanel.tsx` (unmounted) and the body of `app/api/send-campaign/route.ts` (410 stub). Needs the delete prompt. *(Dec 28)*
+- [ ] **Run `20261229120000_campaign_audience_schedule.sql` too, after the one above** (SQL box in the Dec 29 chat). Expect 2 / 13. *(Dec 29)*
+- [x] ~~Scheduling a send; more than one list; hand-picked people~~ Built Dec 29 into v1.65.0 on Eli's ask.
+- [ ] **Eli to know:** a scheduled send is frozen when scheduled (people who inquire afterwards are not added), and cancelling a big one takes a few minutes; a half-finished cancel still sends the rest. *(Dec 29)*
+- [ ] **Not built:** recurring sends; saving a hand-picked list to reuse; re-subscribing someone from the app; storage cleanup of old drafts' pictures. Say if wanted. *(Dec 29)*
+- [x] ~~Stage 2: send · Stage 3: metrics · Stage 4: the monthly nudge reminder~~ Built Dec 28 as v1.65.0.
 - [ ] **Eli to rule on Claude's list definitions** (PROJECT_LOG Dec 28, "Claude's calls"): who counts as a client, Active = 180 days or upcoming, who the nudge leaves off. *(Dec 28)*
 - [ ] **Parked by Eli:** the nudge's discount ("figure this out later"). When there is one, staff apply it as the existing work-order discount. *(Dec 28)*
 - [ ] **Text size across the app.** Eli called both Contacts tabs too small (Dec 28). Fixed there (v1.63.2, v1.64.1, and the page's 90% zoom removed). The CRM page still runs at 90% zoom with 11px lists; ask before changing it, staff use it all day. *(Dec 28)*
 - [ ] **Sweep older pages for explaining sentences** and move them behind the "?" (new house rule, Dec 28). The Texting list still has one under its header. Not done here: one change at a time. *(Dec 28)*
-- [ ] **Opt-in or opt-out for business lists** (the Nov 16 item under Business registration) gets decided in stage 2, with the unsubscribe link. *(Dec 28)*
+- [x] ~~Opt-in or opt-out for business lists~~ Settled Dec 28 as opt-out (everyone is emailable until they unsubscribe), Claude's call under CAN-SPAM. Say if a business list should be opt-in only.
 
 ## Are the staff duties working? (Dec 22, raised by Eli)
 
@@ -101,7 +117,7 @@ Mock and rulings: `docs/design-refs/campaigns-options.html`.
 ## Business registration (Nov 16, v1.56.0)
 
 - [ ] **Send one real business link and read it back** — pick a Billing lead, Send Reg → Business, fill it as the label would, then check the client: contacts on the profile, AP card on a work order says PO / send method, Registration Record shows the business block. *(Nov 16)*
-- [ ] **Campaign lists and `email_opt_in`** — the email-campaign segment builder still only honours `email_opt_out`. Decide whether a business list should be opt-in-only. *(Nov 16)*
+- [x] ~~**Campaign lists and `email_opt_in`**~~ Closed Dec 28 (v1.65.0): opt-out model, `email_suppressions` is the live list. `clients.email_opt_in` is recorded at registration and not used to gate a send.
 - [ ] **Registration page skin** — kept the old Syne/lime look on purpose ("old ui but info is good"). Reskin to the app's look when there is a quiet day. *(Nov 16)*
 
 ## Duplicate day rows (Nov 11, v1.52.0)

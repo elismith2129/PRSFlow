@@ -1,4 +1,7 @@
 'use client'
+// NOT MOUNTED since v1.65.0 (2026-12-28). components/crm/CampaignsView.tsx
+// replaced it, and the route it posts to answers 410. Kept only because the
+// device shell cannot delete a file without a prompt. Delete at the next cleanup.
 import React, { useState } from 'react'
 import { supabase, Lead, LeadStatus, UserProfile, EmailCampaign } from '@/lib/supabase'
 

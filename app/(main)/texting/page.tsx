@@ -1,10 +1,9 @@
 'use client'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase, Lead } from '@/lib/supabase'
-import { STARTER_TAGS } from '@/lib/tags'
-import { CampaignsPanel } from '@/components/crm/CampaignsPanel'
+import { CampaignsView } from '@/components/crm/CampaignsView'
 import { ContactsView } from '@/components/crm/ContactsView'
-import { buildContacts, CtBooking, CtClient, CtPerson } from '@/lib/contacts'
+import { buildContacts, ContactListKey, CtBooking, CtClient, CtPerson } from '@/lib/contacts'
 import { dbResult } from '@/lib/db'
 import { getLocalToday } from '@/lib/time'
 import { useClientsVersion } from '@/hooks/useClientsVersion'
@@ -64,7 +63,7 @@ async function readAll<T>(
 
 const HINTS: Record<Tab, string> = {
   contacts: 'One row per email, built from client accounts, label contacts, inquiries and the calendar. Nobody tags anyone. Active: a session in the last 6 months or one coming up. Never booked includes Did Not Book. Reached out last month: first-timers plus anyone who did not book. Counts leave out unsubscribed people.',
-  campaigns: 'Pick who, write the email, send. Did Not Book people are included unless you pick statuses. Type [First Name] anywhere in the body and each person gets their own name. This sends plain text with no unsubscribe link yet, so keep it to small lists.',
+  campaigns: 'New campaign: pick who, upload the email or build a flyer, send yourself a test, then send. The app hosts the pictures, adds the studio address and the unsubscribe link, and leaves out anyone who unsubscribed or bounced. Type [First Name] anywhere and each person gets their own name. In the results, clicks are solid and opens are a rough number.',
 }
 export default function TextingPage() {
   // Carved surfaces paint their own ground — same mount/unmount marker as /crm.
@@ -112,6 +111,11 @@ export default function TextingPage() {
   const [people, setPeople] = useState<CtPerson[]>([])
   const [bookings, setBookings] = useState<CtBooking[]>([])
   const [contactsReady, setContactsReady] = useState(false)
+  // Addresses that must not be emailed: unsubscribed, bounced, marked as spam.
+  const [suppressed, setSuppressed] = useState<{ email: string; reason: string | null }[]>([])
+  // "Email this list" on Contacts hands the list to the Campaigns view.
+  const [startList, setStartList] = useState<ContactListKey | null>(null)
+  const clearStart = useCallback(() => setStartList(null), [])
 
   const loadClients = useCallback(async () => {
     const rows = await readAll<CtClient>('Loading clients for contacts', (a, b) => supabase
@@ -136,11 +140,18 @@ export default function TextingPage() {
     return !!rows
   }, [])
 
+  const loadSuppressed = useCallback(async () => {
+    const rows = await readAll<{ email: string; reason: string | null }>('Loading unsubscribes', (a, b) => supabase
+      .from('email_suppressions').select('email, reason').order('email').range(a, b))
+    if (rows) setSuppressed(rows)
+    return !!rows
+  }, [])
+
   useEffect(() => { if (isEli) loadClients() }, [isEli, loadClients, clientsVersion])
   useEffect(() => {
     if (!isEli) return
     let live = true
-    Promise.all([loadPeople(), loadBookings()]).then(() => { if (live) setContactsReady(true) })
+    Promise.all([loadPeople(), loadBookings(), loadSuppressed()]).then(() => { if (live) setContactsReady(true) })
     let timer: ReturnType<typeof setTimeout> | null = null
     const later = (fn: () => void) => () => { if (timer) clearTimeout(timer); timer = setTimeout(fn, 1500) }
     const ch1 = supabase.channel('texting-client-contacts')
@@ -149,15 +160,18 @@ export default function TextingPage() {
     const ch2 = supabase.channel('texting-bookings')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, later(() => { loadBookings() }))
       .subscribe()
-    return () => { live = false; if (timer) clearTimeout(timer); supabase.removeChannel(ch1); supabase.removeChannel(ch2) }
-  }, [isEli, loadPeople, loadBookings])
+    const ch3 = supabase.channel('texting-email-suppressions')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'email_suppressions' }, () => { loadSuppressed() })
+      .subscribe()
+    return () => { live = false; if (timer) clearTimeout(timer); supabase.removeChannel(ch1); supabase.removeChannel(ch2); supabase.removeChannel(ch3) }
+  }, [isEli, loadPeople, loadBookings, loadSuppressed])
 
   // The day the lists are worked out for. Read on every render, so a tab left
   // open overnight rolls over the next time anything on the page changes.
   const today = getLocalToday()
   const built = useMemo(
-    () => buildContacts({ leads, clients, people, bookings, today }),
-    [leads, clients, people, bookings, today],
+    () => buildContacts({ leads, clients, people, bookings, suppressed, today }),
+    [leads, clients, people, bookings, suppressed, today],
   )
 
   // Render nothing until the profile resolves, so the page never flashes its
@@ -166,8 +180,6 @@ export default function TextingPage() {
   if (!isEli || !profile) {
     return <div className="c-bempty">Contacts and campaigns are Eli&apos;s page.</div>
   }
-
-  const allTags = Array.from(new Set([...STARTER_TAGS, ...leads.flatMap(l => l.tags || [])])).sort((a, b) => a.localeCompare(b))
 
   return (
     // NO 90% ZOOM HERE (v1.64.1). This page inherited the CRM's zoom: 0.9 frame
@@ -201,12 +213,22 @@ export default function TextingPage() {
             search={query}
             loading={!contactsReady}
             onChanged={loadClients}
+            onEmail={key => { setStartList(key); setQuery(''); setTab('campaigns') }}
           />
         </div>
       )}
 
       {tab === 'campaigns' && (
-        <CampaignsPanel leads={leads} allTags={allTags} profile={profile} />
+        <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
+          <CampaignsView
+            contacts={built.contacts}
+            monthLabel={built.monthLabel}
+            today={today}
+            profile={profile}
+            startList={startList}
+            onStarted={clearStart}
+          />
+        </div>
       )}
     </div>
   )
