@@ -27,6 +27,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - Mocks follow the same rule: do not draw note lines the build will not have.
   - First built under it: the Contacts view (v1.63.0). Older pages still carry sentences; move them when the page is next touched.
 
+- **A MIGRATION NEVER HAS A TOP-LEVEL `CREATE TABLE`. Wrap it: `do $do$ begin execute $q$ create table if not exists … $q$; end $do$;` (2026-12-29).** The Supabase SQL editor stops on a bare CREATE TABLE to show its "no RLS" pop-up, and running from that pop-up failed three times in a row with `42601: syntax error at end of input, LINE 0`, applying nothing. The same statements ran first time inside a DO block. Keep turning RLS on explicitly below it.
+  - **One box, not two.** Give Eli a single SQL box that is safe to run from nothing. A second box that depends on the first is how Dec 29 started.
+  - **End with a read-back `select`, and have a read-only check ready** to tell "nothing applied" from "half applied" when a box errors.
+
 ## Standing Architecture Rules
 
 ### The Work Order IS the booking (July 2026 rebuild — read docs/WO-SPEC.md first)

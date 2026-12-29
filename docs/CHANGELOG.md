@@ -36,6 +36,8 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 **Migrations.** Two, in this order, **both before the push.** `20261228150000_campaigns_send.sql`: seven columns on `email_campaigns`, tables `email_campaign_recipients` and `email_suppressions`, view `email_campaign_stats`, public bucket `campaign-assets`, realtime. Read-back `7 / 2 / 1 / 1`. Then `20261229120000_campaign_audience_schedule.sql`: `audience` and `scheduled_for` on `email_campaigns`, and the view regrown with `scheduled` and `cancelled` at the end. Read-back `2 / 13`.
 
+**Both ran Dec 29** (read-back 9 / 2 / 13 / 1, and `menu_prefs` 1 / 3), after three failed tries: the Supabase editor's RLS pop-up broke any box with a bare CREATE TABLE. The files now wrap CREATE TABLE in a DO block; see CLAUDE.md.
+
 **Setup that is not code (Eli).**
 - Vercel env `NEXT_PUBLIC_APP_URL` = the live address. Unsubscribe links are built from it.
 - In Resend: a webhook to `<live address>/api/resend-webhook` for delivered, opened, clicked, bounced, complained and failed; its signing secret into Vercel as `RESEND_WEBHOOK_SECRET`; open and click tracking turned on for the sending domain. Without these, sending works and the results read 0.

@@ -34,6 +34,15 @@ alter table public.email_campaigns
   add column if not exists test_sent_at timestamptz,
   add column if not exists created_at   timestamptz not null default now();
 
+-- WRAPPED IN A DO BLOCK ON PURPOSE (2026-12-29). A top-level CREATE TABLE makes
+-- the Supabase SQL editor stop and show its "table has no RLS" pop-up, and on
+-- Dec 29 running from that pop-up failed every time with
+-- "42601: syntax error at end of input, LINE 0" and applied nothing. Inside a
+-- DO block the editor sees no CREATE TABLE and just runs it. RLS is turned on
+-- explicitly further down, as always.
+do $do$
+begin
+  execute $q$
 create table if not exists public.email_campaign_recipients (
   id              uuid primary key default gen_random_uuid(),
   campaign_id     uuid not null references public.email_campaigns(id) on delete cascade,
@@ -54,16 +63,31 @@ create table if not exists public.email_campaign_recipients (
   unsubscribed_at timestamptz,
   created_at      timestamptz not null default now(),
   unique (campaign_id, email)
-);
+)
+  $q$;
+end
+$do$;
 create index if not exists email_campaign_recipients_campaign_idx on public.email_campaign_recipients (campaign_id, status);
 create index if not exists email_campaign_recipients_resend_idx   on public.email_campaign_recipients (resend_id);
 
+-- WRAPPED IN A DO BLOCK ON PURPOSE (2026-12-29). A top-level CREATE TABLE makes
+-- the Supabase SQL editor stop and show its "table has no RLS" pop-up, and on
+-- Dec 29 running from that pop-up failed every time with
+-- "42601: syntax error at end of input, LINE 0" and applied nothing. Inside a
+-- DO block the editor sees no CREATE TABLE and just runs it. RLS is turned on
+-- explicitly further down, as always.
+do $do$
+begin
+  execute $q$
 create table if not exists public.email_suppressions (
   email       text primary key,
   reason      text not null,                        -- unsubscribed | bounced | complained
   campaign_id uuid references public.email_campaigns(id) on delete set null,
   created_at  timestamptz not null default now()
-);
+)
+  $q$;
+end
+$do$;
 
 alter table public.email_campaign_recipients enable row level security;
 alter table public.email_suppressions        enable row level security;

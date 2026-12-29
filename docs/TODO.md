@@ -15,7 +15,7 @@ Newest at the top of each group.*
 
 ## The menu without drop-downs (Dec 28, v1.64.0)
 
-- [ ] **Run `20261228120000_menu_prefs.sql` before the push** (SQL box in the Dec 28 chat). Expect `table_ready = 1`, `policies = 3`. *(Dec 28)*
+- [x] ~~Run the menu SQL~~ Confirmed Dec 29 (1 table, 3 policies). It may not have applied on Dec 28: the same pop-up failure. Edit menu would not have saved until then.
 - [ ] **Look at it in a browser.** Not seen by Claude. First: the More panel sits beside the menu and is not cut off; the phone drawer; nothing scrolls. The six Menu items in the Dec 28 test batch. *(Dec 28)*
 - [ ] **Tell the office** the menu changed and that Settings → Edit menu lets them choose their own. A memo, or it will read as pages going missing. *(Dec 28)*
 - [ ] **Billing SOP chapter 01: the picture of the rail** is the pre-October one. Words fixed in v1.64.0; the picture goes in the redraw pass (Nov 18 item). *(Dec 28)*
@@ -30,14 +30,14 @@ Mock and rulings: `docs/design-refs/campaigns-options.html`.
 - [ ] **About 55 email fields hold junk or a typo** (7 of them on client accounts, which is why the no-email list reads 53, not 46). The client ones are on the no-email list. A query to list the lead ones is in the Dec 28 chat if Eli wants to rescue the typos. *(Dec 28)*
 - [ ] **The Texting view is unmounted (v1.63.1).** A STOP taken by phone has nowhere to be recorded until it is back. Remount `TextingListView` before any texting is built. *(Dec 28)*
 - [ ] **Run the Dec 28 test batch.** Nothing here was run against live data. First check: Everyone reads about 2,125 and the tab number about 46. *(Dec 28)*
-- [ ] **Run `20261228150000_campaigns_send.sql` before the v1.65.0 push** (SQL box in the Dec 28 chat). Expect 7 / 2 / 1 / 1. *(Dec 28)*
+- [x] ~~Run the campaigns SQL~~ Ran Dec 29, read-back 9 / 2 / 13 / 1.
 - [ ] **Vercel: set `NEXT_PUBLIC_APP_URL`** to the live address if it is not already (unsubscribe links use it), then redeploy. *(Dec 28)*
 - [ ] **Resend hookup for results:** add a webhook to `/api/resend-webhook` (delivered, opened, clicked, bounced, complained, failed), put its signing secret in Vercel as `RESEND_WEBHOOK_SECRET`, turn on open and click tracking for the domain. Until then results read 0. *(Dec 28)*
 - [ ] **Check the Resend plan's allowance** before a list of 2,000. Out of quota stops the send part-way and leaves the rest queued (Finish sending resumes). *(Dec 28)*
 - [ ] **FIRST REAL USE: send to one or two addresses.** v1.65.0 has not run end to end. Flyer, test, a list of one or two, unsubscribe, check the archive. The eight Campaigns items in the Dec 28 test batch. *(Dec 28)*
 - [ ] **Eli to confirm the footer address:** 6245 Santa Monica Blvd, Los Angeles, CA 90038 (`STUDIO_POSTAL`, `lib/campaignEmail.ts`). It prints on every campaign. *(Dec 28)*
 - [ ] **Delete two dead files** at the next cleanup: `components/crm/CampaignsPanel.tsx` (unmounted) and the body of `app/api/send-campaign/route.ts` (410 stub). Needs the delete prompt. *(Dec 28)*
-- [ ] **Run `20261229120000_campaign_audience_schedule.sql` too, after the one above** (SQL box in the Dec 29 chat). Expect 2 / 13. *(Dec 29)*
+- [x] ~~Run the audience + schedule SQL~~ Ran Dec 29 in the same box.
 - [x] ~~Scheduling a send; more than one list; hand-picked people~~ Built Dec 29 into v1.65.0 on Eli's ask.
 - [ ] **Eli to know:** a scheduled send is frozen when scheduled (people who inquire afterwards are not added), and cancelling a big one takes a few minutes; a half-finished cancel still sends the rest. *(Dec 29)*
 - [ ] **Not built:** recurring sends; saving a hand-picked list to reuse; re-subscribing someone from the app; storage cleanup of old drafts' pictures. Say if wanted. *(Dec 29)*

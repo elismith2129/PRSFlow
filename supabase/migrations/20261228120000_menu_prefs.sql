@@ -21,12 +21,24 @@
 -- Idempotent; run by hand in the Supabase SQL editor BEFORE the push.
 -- ---------------------------------------------------------------------------
 
+-- WRAPPED IN A DO BLOCK ON PURPOSE (2026-12-29). A top-level CREATE TABLE makes
+-- the Supabase SQL editor stop and show its "table has no RLS" pop-up, and on
+-- Dec 29 running from that pop-up failed every time with
+-- "42601: syntax error at end of input, LINE 0" and applied nothing. Inside a
+-- DO block the editor sees no CREATE TABLE and just runs it. RLS is turned on
+-- explicitly further down, as always.
+do $do$
+begin
+  execute $q$
 create table if not exists public.menu_prefs (
   profile_id uuid primary key references public.user_profiles(id) on delete cascade,
   pinned     text[] not null default '{}',
   unpinned   text[] not null default '{}',
   updated_at timestamptz not null default now()
-);
+)
+  $q$;
+end
+$do$;
 
 alter table public.menu_prefs enable row level security;
 
