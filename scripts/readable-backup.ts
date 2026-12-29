@@ -164,7 +164,14 @@ async function load(today: string): Promise<Data> {
   // that, but an EMPTY table is checked too — "no work orders" is never true.
   const { count: woCount, error: woErr } = await supabase.from('work_orders').select('id', { count: 'exact', head: true })
   if (woErr) throw new Error(`Counting work orders: ${woErr.message}`)
-  if ((woCount ?? 0) > 0 && invoices.length === 0) throw new Error(`fetchInvoices returned nothing but work_orders has ${woCount} rows`)
+  // SAY WHY (2026-12-29). fetchInvoices swallows its own read error and
+  // returns []; the reason is sitting in readFailures. This used to throw
+  // without it, so the log said only "returned nothing" and the cause (the
+  // request address had outgrown the server's limit) had to be worked out.
+  if ((woCount ?? 0) > 0 && invoices.length === 0) {
+    throw new Error(`fetchInvoices returned nothing but work_orders has ${woCount} rows`
+      + (readFailures.length ? `\n  Why:\n  · ${readFailures.join('\n  · ')}` : '\n  No read error was recorded: every work order was filtered out, which should not be possible.'))
+  }
 
   const notes = await all((a, b) => supabase.from('wo_collection_notes')
     .select('work_order_id, body, initials, created_at')

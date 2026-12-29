@@ -640,6 +640,30 @@ export function deriveBucket(args: {
 }
 
 /**
+ * `.in(column, ids)` WRITES EVERY ID INTO THE REQUEST ADDRESS (2026-12-29).
+ * A work-order id is 36 characters, so the hub's "all line items for every
+ * work order" reads grew with the business until, past about 430 work orders,
+ * the address was longer than the server accepts and the read failed outright.
+ * The nightly readable backup hit it first ("fetchInvoices returned nothing
+ * but work_orders has 511 rows"); the billing hub runs the same code.
+ * Ask in batches instead. 100 ids is ~4 KB of address, and it also keeps each
+ * answer well under the server's 1,000-row cap, which would otherwise cut a
+ * long list short WITHOUT an error. First error wins; the caller checks it.
+ */
+const IN_BATCH = 100
+async function inBatches<T>(
+  ids: string[],
+  run: (part: string[]) => PromiseLike<{ data: T[] | null; error: { message?: string; details?: string; code?: string } | null }>,
+): Promise<{ data: T[]; error: { message?: string; details?: string; code?: string } | null }> {
+  const parts: string[][] = []
+  for (let i = 0; i < ids.length; i += IN_BATCH) parts.push(ids.slice(i, i + IN_BATCH))
+  const results = await Promise.all(parts.map(p => run(p)))
+  const failed = results.find(r => r.error)
+  if (failed) return { data: [], error: failed.error }
+  return { data: results.flatMap(r => r.data ?? []), error: null }
+}
+
+/**
  * Every invoice, with its bucket resolved.
  *
  * Loads in bulk — one query per line-item table rather than per work order —
@@ -703,21 +727,24 @@ export async function fetchInvoices(): Promise<InvoiceRow[]> {
   // rate ADD engineering cost to an invoice that correctly had none. The rows
   // are the truth; if a row has no eng_rate, there is no engineer charge.
   const [st, rent, pay, exp] = await Promise.all([
-    supabase
+    // All four in batches of ids — see inBatches above. Same columns as before.
+    inBatches(ids, part => supabase
       .from('studio_time_rows')
       .select('work_order_id, date, charge, ot_charge, from_time, to_time, eng_from_time, eng_to_time, eng_hours, eng_rate, status, studio, admin_locked, submitted_by_name, submitted_at, day_status')
-      .in('work_order_id', ids),
-    supabase.from('rental_rows').select('work_order_id, charge').in('work_order_id', ids),
+      .in('work_order_id', part)),
+    inBatches(ids, part => supabase.from('rental_rows').select('work_order_id, charge').in('work_order_id', part)),
     // fee_amount IS REQUIRED (WO-1121, 2026-09-10). Without it computeWoTotals
     // sums cardFees to 0, so the hub's grand total came out short by every card
     // surcharge on the work order and the balance under-reported: WO-1121 read
     // $136.80 here against $180.00 on the work order — exactly the $43.20 fee.
     // An under-stated balance is money quietly dropped from AR.
-    supabase.from('payment_rows').select('work_order_id, amount, fee_amount').in('work_order_id', ids),
+    inBatches(ids, part => supabase.from('payment_rows').select('work_order_id, amount, fee_amount').in('work_order_id', part)),
     // Food joins the total (2026-09-28) — without this the hub bills short.
-    supabase.from('wo_expenses').select('work_order_id, amount').in('work_order_id', ids),
+    inBatches(ids, part => supabase.from('wo_expenses').select('work_order_id, amount').in('work_order_id', part)),
   ])
-  if (!dbResult('Loading invoice line items', st.error || rent.error || pay.error)) return []
+  // Food is checked too now (2026-12-29): a failed expense read used to pass
+  // silently and bill every invoice short by its food.
+  if (!dbResult('Loading invoice line items', st.error || rent.error || pay.error || exp.error)) return []
 
   // AP procedure per client — one query for the whole page, not one per row.
   // Silent: a missing AP link costs a chip, never the invoice list, and this
@@ -725,8 +752,8 @@ export async function fetchInvoices(): Promise<InvoiceRow[]> {
   const clientIds = Array.from(new Set(relevant.map(w => w.client_id).filter(Boolean))) as string[]
   const apByClient = new Map<string, { profileId: string | null; notes: string | null }>()
   if (clientIds.length > 0) {
-    const { data: cl, error: clErr } = await supabase
-      .from('clients').select('id, ap_profile_id, ap_notes').in('id', clientIds)
+    const { data: cl, error: clErr } = await inBatches(clientIds, part => supabase
+      .from('clients').select('id, ap_profile_id, ap_notes').in('id', part))
     dbResult('Loading AP procedures', clErr, { silent: true })
     for (const c of cl ?? []) {
       apByClient.set(c.id, { profileId: c.ap_profile_id ?? null, notes: c.ap_notes ?? null })
