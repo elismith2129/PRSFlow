@@ -20,6 +20,33 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 ---
 
+## v1.64.0 — The menu has no drop-downs; each person picks their main pages — Dec 28, 2026
+
+**Why.** Eli: "im really not liking the nav bar everything is condensed at the top and you have to drop down everything i think i want to move back to the main stuff not having drop down its just there." He picked option A of `docs/design-refs/rail-flat-options.html` ("i like A and how you have it"), then: "is there a way to build into the app settings a way to change what stays and whats hidden?" This reverses the Ramp rework of Oct 12 (five click-to-open groups).
+
+**What.**
+- `components/layout/Rail.tsx`: the groups are gone. `PAGES` is one flat list; pages with `main: true` are plain rows, always there, with a gap where the cluster changes. Everything else is behind one **More** row, in a panel that opens beside the rail (inline in the phone drawer). The page you are on is outlined on every row. A count on a page inside More shows on the More row.
+- **Settings → Edit menu**: every page the person can see, one tap each to keep it in the menu or send it to More. Dashboard and Calendar are locked in. It will not pin past `MAX_MAIN` (14 rows). Reset puts the default back.
+- `hooks/useMenuPrefs.ts` + table `menu_prefs`: one row per person holding only their CHANGES from the default (`pinned`, `unpinned`), so a page added to the default later reaches everyone. Own row only.
+- Default main pages: Dashboard, Calendar, Leads & clients, Contacts, Billing, Daily Ops, Shift Notes, Memos, Nadine's (each person sees only the ones their role allows).
+- Billing SOP chapter 01 copy updated (Billing opens the hub; Petty Cash, SRS and AP Protocols are under More) and the guide rebuilt.
+
+**Migrations.** `20261228120000_menu_prefs.sql` — **run before the push.** New table, three own-row policies, grants, realtime. Read-back expects `table_ready = 1`, `policies = 3`.
+
+**Watch-outs.**
+- **Not seen in a browser.** tsc and selftest pass; the layout was measured in the mock only. Check the More panel's position and the phone drawer first.
+- **Who can see a page did not change.** `filterItems()` is untouched; `menu_prefs` only moves a page between the rail and More. A saved key for a page the person cannot see is ignored.
+- If the migration has not run, the menu shows the default, Edit menu's counter reads "not loaded", and a tap gives the red NOT saved toast. The failed read is logged once per page load in Admin → Errors.
+- For everyone but the owners, the CRM row used to read "CRM"; it reads "Leads & clients" now.
+- The rail must still never scroll. `MAX_MAIN` is the guard; raise it only after measuring. All 22 pages flat measured about 800px against a 728px window.
+- `.c-rail-group` / `.c-rail-kid` CSS is left in place, unused.
+- **The Billing SOP's picture of the rail is older still** (it predates the Oct 12 groups). The words were fixed; the picture is part of the redraw pass already on the TODO.
+- The panel closes on any click outside it. The buttons that open it call `stopPropagation`, the same way `Hint` does; remove that and it opens and shuts in one click.
+
+**Files.** `components/layout/Rail.tsx` · `hooks/useMenuPrefs.ts` · `styles/globals.css` · `supabase/migrations/20261228120000_menu_prefs.sql` · `docs/sop-build/content.py` · `public/billing-sop.html` · `docs/design-refs/rail-flat-options.html`.
+
+---
+
 ## v1.63.2 — The page is called Contacts; no count beside the tab — Dec 28, 2026
 
 **Why.** Eli's screenshot of v1.63.1 showed "Contacts & campaigns" running out of the rail's outline. Then: "dont think we need a little 53 beside the word contacts. and id just change the tab to Contacts and drop the campaign."

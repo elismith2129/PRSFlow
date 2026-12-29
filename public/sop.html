@@ -680,6 +680,28 @@ const PETTY_STEPS=[
 // to whoever built it, it doesn't belong here.
 const VERSIONS=[
   {
+    ver:'v1.64.0', date:'Dec 28, 2026',
+    headline:'The menu has no drop-downs. Your main pages are just there.',
+    desc:'The pages you use most are always in the menu. The rest are one tap away under More, and you choose which is which.',
+    changes:[
+      'CRM, Billing, Operations, HR and Admin no longer open and close. The main pages are in the menu all the time.',
+      'Everything else is under More, at the bottom of the menu. Tap it and the other pages open beside the menu.',
+      'The page you are on has an outline around it.',
+      'To change what stays in the menu: Settings, then Edit menu. Tap a page to keep it in the menu or send it to More. It saves to your login, so it is the same on every device.',
+      'Dashboard and Calendar always stay in the menu.',
+      'You can still open exactly the same pages as before. Only where they sit has changed.',
+    ],
+    affects:'Everyone in the office. Runners are not affected.',
+    dev:[
+      'Rail.tsx: the five groups are gone. PAGES is one flat list; main pages are plain rows, the rest sit in one More panel (fixed beside the rail, inline in the phone drawer). Every current page is outlined.',
+      'Settings → Edit menu writes menu_prefs through hooks/useMenuPrefs: one row per person holding only their changes from the default (pinned, unpinned). Own row only. Capped at 14 rows so the rail cannot scroll.',
+      'Migration 20261228120000_menu_prefs.sql must run before the push. Without it the default menu shows and Edit menu reads "not loaded".',
+      'Who can see a page is unchanged: filterItems() is untouched.',
+      'Not seen in a browser. All 22 pages flat measured about 800px against a 728px window, which is why that option was not built.',
+      'Billing SOP chapter 01 words updated; its picture of the rail is still the old one.',
+    ],
+  },
+  {
     ver:'v1.63.2', date:'Dec 28, 2026',
     headline:'The page is called Contacts.',
     desc:'Shorter name in the menu, and no number beside the Contacts tab.',

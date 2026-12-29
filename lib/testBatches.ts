@@ -56,10 +56,10 @@ export type TestBatch = {
 export const TEST_BATCHES: TestBatch[] = [
   {
     id: 'dec-28-2026-contacts',
-    title: 'Contacts: nine lists and clients with no email',
-    version: 'v1.63.0',
+    title: 'Contacts, and the menu without drop-downs',
+    version: 'v1.64.0',
     date: 'Dec 28, 2026',
-    intro: "Only Eli can check these. The page is Contacts, under CRM in the menu.",
+    intro: "Eli checks these. One Menu item needs a manager or billing login.",
     items: [
       {
         id: 'v1630-open', area: 'Contacts',
@@ -90,6 +90,36 @@ export const TEST_BATCHES: TestBatch[] = [
         id: 'v1630-save', area: 'Contacts',
         what: 'Saving an email takes the client off the list',
         how: "On the no-email list, type a real email for one client and press Save. The row goes and the number drops by one. Open that client in the CRM: the email is on the account.",
+      },
+      {
+        id: 'v1640-flat', area: 'Menu',
+        what: 'The menu has no drop-downs and nothing is cut off',
+        how: "Look at the menu on the left. Dashboard, Calendar, Leads & clients, Contacts, Billing, Daily Ops, Shift Notes, Memos and Nadine's are all showing. More and Settings are at the bottom. Nothing scrolls.",
+      },
+      {
+        id: 'v1640-more', area: 'Menu',
+        what: 'More opens beside the menu and its pages open',
+        how: "Tap More. A panel opens to the right of the menu with the other pages under Billing, Operations, People and Other. Tap Petty Cash: the page opens and the panel closes.",
+      },
+      {
+        id: 'v1640-outline', area: 'Menu',
+        what: 'The page you are on is outlined',
+        how: "Open Calendar, then Billing. Each time, that row in the menu has an outline. Open Petty Cash from More: the More row is outlined.",
+      },
+      {
+        id: 'v1640-edit', area: 'Menu',
+        what: 'Edit menu moves a page into the menu and it stays',
+        how: "Tap Settings, then Edit menu. Tap Petty Cash so its dot fills in. Petty Cash appears in the menu. Reload the page: it is still there. Tap it again in Edit menu to send it back to More.",
+      },
+      {
+        id: 'v1640-other', area: 'Menu',
+        what: 'Another person still sees only their own pages',
+        how: "Log in as a manager or billing. They have no Contacts or Nadine's, in the menu or under More, and your menu changes did not change theirs.",
+      },
+      {
+        id: 'v1640-phone', area: 'Menu',
+        what: 'The phone menu works',
+        how: "On a phone, tap the three lines. The main pages are listed. Tap More: the other pages show inside the menu. Tap one and it opens.",
       },
       {
         id: 'v1630-hint', area: 'Contacts',

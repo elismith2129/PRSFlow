@@ -1031,6 +1031,63 @@ select.c-input {
   box-shadow: inset 0 0 0 1.5px var(--c-fg);
 }
 
+/* ── THE FLAT RAIL + MORE (v1.64.0, Eli 2026-12-28;
+   docs/design-refs/rail-flat-options.html, option A). The groups above are no
+   longer rendered: main pages are plain .c-rail-link rows and the rest sit in
+   one panel. The .c-rail-group / .c-rail-kid rules are kept only in case the
+   groups come back; nothing uses them.
+   · EVERY current page is outlined now (.c-here), not only a page inside a
+     group. Same sanctioned line as before: an inset box-shadow in ink.
+   · The panel is position: fixed so the rail's own overflow cannot clip it and
+     opening it never moves a row. In the phone drawer it sits in the flow. */
+.c-rail-link.c-here { box-shadow: inset 0 0 0 1.5px var(--c-fg); }
+.c-rail-link.c-here:hover { transform: none; }
+.c-rail-gap { height: 10px; flex-shrink: 0; }
+.c-rail-more {
+  position: fixed; left: 184px; bottom: 12px; width: 324px;
+  max-height: calc(100vh - 24px); overflow-y: auto;
+  background: var(--c-srf, var(--c-bg)); border-radius: 14px; padding: 10px 8px 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .55), 0 0 0 1px var(--c-wash2);
+}
+[data-theme="light"] .c-rail-more { box-shadow: 0 10px 30px rgba(42, 39, 34, .18), 0 0 0 1px var(--c-wash2); }
+.c-rail-more-h {
+  padding: 8px 8px 3px; font-size: 9px; font-weight: 800; letter-spacing: .11em;
+  text-transform: uppercase; opacity: .45;
+}
+.c-rail-more-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 6px; }
+.c-rail-more-i {
+  display: flex; align-items: center; gap: 7px; min-width: 0;
+  padding: 6px 8px; border-radius: 9px;
+  font-size: 12px; font-weight: 600; font-family: inherit; text-align: left; line-height: 15.5px;
+  color: var(--c-fg); opacity: .7; text-decoration: none; cursor: pointer; background: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: opacity .16s ease;
+}
+.c-rail-more-i:hover { opacity: 1; }
+.c-rail-more-i.c-on { opacity: 1; font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--c-fg); }
+.c-rail-more-top { display: flex; align-items: center; gap: 8px; padding: 2px 8px 8px; }
+.c-rail-more-ttl { font-family: 'Archivo Black', sans-serif; font-size: 12.5px; }
+.c-rail-more-n { font-family: 'DM Mono', monospace; font-size: 10.5px; opacity: .6; flex: 1; }
+.c-rail-more-reset {
+  border-radius: 99px; padding: 4px 10px; background: var(--c-wash2); color: var(--c-fg);
+  font-size: 9.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; cursor: pointer;
+}
+.c-rail-more-reset:disabled { opacity: .35; cursor: default; }
+/* Edit menu: a filled dot = in the menu, a hollow one = in More. */
+.c-rail-more-dot {
+  width: 9px; height: 9px; border-radius: 99px; flex-shrink: 0;
+  box-shadow: inset 0 0 0 1.5px var(--c-fg); opacity: .5;
+}
+.c-rail-more-i.c-pick { opacity: .55; }
+.c-rail-more-i.c-pick.c-in { opacity: 1; }
+.c-rail-more-i.c-pick.c-in .c-rail-more-dot { background: var(--c-st-booked); box-shadow: none; opacity: 1; }
+.c-rail-more-i.c-pick:disabled { cursor: default; }
+.c-rail-more-i.c-pick:disabled:not(.c-in) { opacity: .25; }
+.c-rail.c-drawer .c-rail-more {
+  position: static; width: auto; max-height: none; margin-bottom: 6px;
+  box-shadow: 0 0 0 1px var(--c-wash2);
+}
+
 /* ── NAV MEMORY (Eli, 2026-11-09; docs/design-refs/nav-memory-options.html;
    lib/navMemory.ts). Three small pieces:
    · .c-rail-row wraps every rail link so a ↗ can sit beside it (never inside

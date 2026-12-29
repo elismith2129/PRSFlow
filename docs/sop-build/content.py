@@ -24,9 +24,9 @@ dict(id='job', n='01', nav='Your job', group=None,
   W('rail', 'rail', 'Where you\'ll live', [
     ('', 'Everything is in the left rail', 'This is the rail as you see it. These are your stops.'),
     ('r-dashboard', 'Dashboard', 'Your morning read: Flo\'s lines, your duties, the money at a glance.'),
-    ('r-billing', 'Billing', 'Click it to open its four pages. The word itself never takes you anywhere.'),
+    ('r-billing', 'Billing', 'Opens the Billing Hub. No drop-down any more: the main pages are just there.'),
     ('r-hub', 'Billing Hub', 'Every work order and invoice, sorted by what it is waiting for. This is where you work.'),
-    ('r-petty r-srs r-ap', 'Petty Cash · SRS · Client AP Protocols', 'Month-end cash, referral payouts, and how each label wants its invoices sent.'),
+    ('r-petty r-srs r-ap', 'Petty Cash · SRS · Client AP Protocols', 'Month-end cash, referral payouts, and how each label wants its invoices sent. These are under <b>More</b> at the bottom of the menu. To keep one in the menu, open Settings, then Edit menu.'),
     ('r-dailyops', 'Daily Ops', 'Last night, studio by studio. Yours: the red <b>WO not submitted</b> badges.'),
     ('r-calendar', 'Calendar', 'Where sessions are booked. Clicking one opens the same work order the hub opens.'),
     ('r-training', 'Training', 'This manual lives here, with the app guide and its version history.'),
@@ -92,7 +92,7 @@ dict(id='wo', n='03', nav='The work order', group='The flow',
 # ───────────────────────────────────────────────────────────── 04
 dict(id='hub', n='04', nav='The Billing hub', group='The hub',
      h1='The Billing hub',
-     lede='Rail → Billing → Billing Hub. Every work order is one row. The app moves rows between tabs for you.',
+     lede='Menu → Billing. Every work order is one row. The app moves rows between tabs for you.',
      blocks=[
   W('hub', 'hub', 'The page', [
     ('', 'Read a row like this', '<b>Badge</b>: where it is. <b>Flag</b>: the one thing worth knowing. <b>Button</b>: your next move.'),

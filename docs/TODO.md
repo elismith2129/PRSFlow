@@ -5,9 +5,14 @@ says what's still owed. Add when something is parked, strike when it ships
 (move it to the CHANGELOG), and date every line so stale items are obvious.
 Newest at the top of each group.*
 
-## The menu without drop-downs (Dec 28, raised by Eli)
+## The menu without drop-downs (Dec 28, v1.64.0)
 
-- [ ] **Eli to rule on `docs/design-refs/rail-flat-options.html`.** "im really not liking the nav bar everything is condensed at the top and you have to drop down everything ... i want to move back to the main stuff not having drop down its just there." A: nine main pages always there plus one More row (recommended). B: all 22 flat, which measured about 800px tall and does not fit his 728px window at today's row size. If A, he picks which pages are main. Nothing built. *(Dec 28)*
+- [ ] **Run `20261228120000_menu_prefs.sql` before the push** (SQL box in the Dec 28 chat). Expect `table_ready = 1`, `policies = 3`. *(Dec 28)*
+- [ ] **Look at it in a browser.** Not seen by Claude. First: the More panel sits beside the menu and is not cut off; the phone drawer; nothing scrolls. The six Menu items in the Dec 28 test batch. *(Dec 28)*
+- [ ] **Tell the office** the menu changed and that Settings → Edit menu lets them choose their own. A memo, or it will read as pages going missing. *(Dec 28)*
+- [ ] **Billing SOP chapter 01: the picture of the rail** is the pre-October one. Words fixed in v1.64.0; the picture goes in the redraw pass (Nov 18 item). *(Dec 28)*
+- [ ] **Eli to rule if wanted:** different default main pages per role (billing with Petty Cash in the menu, say). Today everyone starts from the same nine and changes their own. *(Dec 28)*
+- [x] ~~Eli to rule on `docs/design-refs/rail-flat-options.html`~~ Ruled Dec 28: A as drawn, with a per-person setting. B (all 22 flat) measured about 800px and does not fit his 728px window.
 
 ## Contacts and campaigns rework (Dec 28, v1.63.0 = stage 1 of 4)
 

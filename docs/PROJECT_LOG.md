@@ -381,7 +381,27 @@ See the "Security hardening" Decisions Log subsection for what shipped. Original
 
 ## 4. Session Notes
 
-### December 28, 2026 — Contacts: the email list fills itself (v1.63.0, stage 1 of 4)
+### December 28, 2026 — The menu loses its drop-downs (v1.64.0)
+
+Raised by Eli while testing Contacts: "im really not liking the nav bar everything is condensed at the top and you have to drop down everything i think i want to move back to the main stuff not having drop down its just there. will assess if we add more stuff. you could mock this for me."
+
+**This reverses his own Oct 12 ruling** (the Ramp rework, "rail is good"). What changed his mind is use: with five groups, 19 of his 22 pages were a click further away than they looked, and opening one group closed the last. Two rulings from October were NOT reversed and shaped the answer: the rail must never scroll, and "we keep adding things to the rail and things get more complicated and get hidden to where people don't actually use them."
+
+**The mock measured it** (`docs/design-refs/rail-flat-options.html`, drawn at his real window height, 728px). A: nine main pages flat plus one More row. B: all 22 flat, which came to about 800px and does not fit. He picked A as drawn: "i like A and how you have it."
+
+**Then:** "is there a way to build into the app settings a way to change what stays and whats hidden?" Put to him as each person's own (saved to their login) or one list he sets for everyone; he took the per-person one.
+
+**Claude's calls.**
+- Stored as changes from the default, not a full list, so adding a main page later reaches everybody.
+- A separate table, not a column on `user_profiles`: nobody should get a write policy on the row that holds their role.
+- A cap of 14 rows so the rail cannot be made to scroll from the settings panel.
+- Dashboard and Calendar cannot be moved out.
+- The More panel opens beside the rail, fixed, so opening it never moves a row; on the phone it sits inline in the drawer.
+- Defaults are the same nine for every role (minus what the role cannot see). A billing person may well want Petty Cash pinned; they can do it themselves.
+
+**Rejected.** B, everything flat (does not fit). One list for everyone (a manager and a billing person live in different pages). Saving the choice on the device (it would not follow a manager from the desk to the iPad).
+
+
 
 Eli asked how to send a campaign, then: "i want to make this much more clear as far as my growing lists of people. right now it has outdated UI and isnt very clear. we built this early on and ive never used it." Wants: a clear list of contacts with filters, a clear sign of incomplete accounts, an archive of past campaigns with metrics, email only for now, and to design the email elsewhere and upload it.
 

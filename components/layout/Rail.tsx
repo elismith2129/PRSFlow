@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { supabase, Lead } from '@/lib/supabase'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { Wordmark } from '@/components/layout/Wordmark'
@@ -16,24 +16,33 @@ import { unreadCount } from '@/lib/memos'
 import { Sun, Moon } from 'lucide-react'
 import { MenuLink } from '@/components/layout/LinkMenu'
 import { ADDR_EVENT, basePath, rememberedAddress } from '@/lib/navMemory'
+import { useMenuPrefs } from '@/hooks/useMenuPrefs'
 
 /**
  * SIDE NAV RAIL — spec §14a, ported from docs/design-refs/dashboard-final.html.
  * Replaces the top nav (Nav.tsx) as the app frame.
  *
- * THE RAMP REWORK (Eli, 2026-10-12 — docs/design-refs/rail-header-real-pages.html).
- * Seven rows, top→bottom: wordmark → Dashboard → Calendar → CRM → Billing →
- * Operations → HR → Admin → foot pinned to bottom. The five named rows are
- * GROUPS: click one and a small panel opens under it with its pages.
- *   · ONE group open at a time (Ramp's rule). The open group sits on a soft
- *     panel and THE PAGE YOU ARE ON IS OUTLINED.
- *   · The rail must never scroll ("id like the rail to not have to scroll. its
- *     cleaner when it all fits") — which is why Operations and HR became groups
- *     too, and why the grey BUSINESS / OPERATIONS / HR headings are gone: the
- *     group names say it. Do not add an always-open row without checking the
- *     rail still fits a short laptop screen with the tallest group open.
- *   · A group that holds ONE page for this person is a plain link, not a
- *     one-item dropdown (CRM for everyone but the owners).
+ * NO DROP-DOWNS (v1.64.0, Eli 2026-12-28 — docs/design-refs/rail-flat-options.html,
+ * option A). "im really not liking the nav bar everything is condensed at the
+ * top and you have to drop down everything i think i want to move back to the
+ * main stuff not having drop down its just there." This REVERSES the Ramp
+ * rework of 2026-10-12 (five click-to-open groups, one open at a time).
+ *   · The MAIN pages are plain rows, always there, in clusters with a small gap
+ *     between them. Nothing opens, nothing closes, nothing moves.
+ *   · Everything else is behind ONE row, More, in a panel that opens BESIDE the
+ *     rail (inline in the phone drawer), so the rail itself never changes shape.
+ *   · THE PAGE YOU ARE ON IS OUTLINED, on every row now, not only inside a group.
+ *   · WHICH PAGES ARE MAIN IS EACH PERSON'S OWN (same day: "is there a way to
+ *     build into the app settings a way to change what stays and whats hidden?").
+ *     Settings → Edit menu. Saved to their login in menu_prefs as the CHANGES
+ *     from the default below (hooks/useMenuPrefs). It moves a page between the
+ *     rail and More and nothing else: who may see a page is still filterItems().
+ *   · The rail must STILL never scroll (ruling 2026-10-12, not reversed). That
+ *     is what MAX_MAIN is for: the edit panel will not pin past it. All 22
+ *     pages flat was measured at about 800px against Eli's 728px window, which
+ *     is why "everything just there" (option B) was not built.
+ * To add a page: one line in PAGES. Give it `main: true` only if most people
+ * who can see it open it most days.
  * Badges are functional counts only (no badge without a real count behind it)
  * and sit on the PAGE they belong to; a closed group shows its page's count so
  * a number is never hidden behind a click.
@@ -41,90 +50,74 @@ import { ADDR_EVENT, basePath, rememberedAddress } from '@/lib/navMemory'
  * (Eli's ruling 2026-08-06 — hamburger over bottom tabs).
  */
 
-type RailItem = {
-  href: string; label: string; ic: string; dim?: boolean
-  /** The pages inside a group. A group's own href is a key ('#crm'), never a
-   *  destination — the destinations are only the children. */
-  children?: RailItem[]
+type RailItem = { href: string; label: string; ic: string; dim?: boolean }
+
+/** Every page the rail can show, in the order they appear.
+ *  `cluster` puts a small gap in the main list where it changes.
+ *  `more` is the heading the page sits under in the More panel. */
+type RailPage = RailItem & {
+  cluster: 'top' | 'business' | 'ops' | 'people' | 'own'
+  more: 'Billing' | 'Operations' | 'People' | 'Other'
+  /** In the menu by default. Each person can change it (Edit menu). */
+  main?: boolean
+  /** Always in the menu; cannot be moved to More. */
+  locked?: boolean
+  /** A shorter name for the row when it is in the menu. */
+  mainLabel?: string
 }
 
-const TOP: RailItem[] = [
-  { href: '/', label: 'Dashboard', ic: '▦' },
-  { href: '/calendar', label: 'Calendar', ic: '▤' },
-  // Nadine's is its own row (Eli, 2026-12-07: "just put this on the rail on its
-  // own for me"). It was a child of Operations. Still Eli-only: filterItems()
-  // below drops it for everyone else, and the page body guards itself.
-  { href: '/nadines', label: "Nadine's", ic: '◇' },
+const PAGES: RailPage[] = [
+  { href: '/', label: 'Dashboard', ic: '▦', cluster: 'top', more: 'Other', main: true, locked: true },
+  { href: '/calendar', label: 'Calendar', ic: '▤', cluster: 'top', more: 'Other', main: true, locked: true },
   // My Day is RETIRED (2026-09-06, the dashboard∪my-day merge) — the Noir
   // dashboard IS my day now. /my-day redirects home.
+
+  { href: '/crm', label: 'Leads & clients', ic: '◎', cluster: 'business', more: 'Other', main: true },
+  // /texting is the Contacts page (Eli only). The Texting view was removed in
+  // v1.63.1; the route kept its address.
+  { href: '/texting', label: 'Contacts', ic: '◉', cluster: 'business', more: 'Other', main: true },
+  // Billing replaced WO Hub (ruling 2026-08-11). /wo-hub still exists and still
+  // works; it is simply not in the nav.
+  { href: '/billing', label: 'Billing Hub', mainLabel: 'Billing', ic: '▽', cluster: 'business', more: 'Billing', main: true },
+  // Owners + Eli, filtered below.
+  { href: '/lakers', label: 'Lakers', ic: '·', cluster: 'business', more: 'Other' },
+  { href: '/petty-cash', label: 'Petty Cash', ic: '·', cluster: 'business', more: 'Billing' },
+  // SRS payouts (2026-10-01) — owner/manager/billing only (filtered below; RLS
+  // says the same).
+  { href: '/srs', label: 'SRS', ic: '·', cluster: 'business', more: 'Billing' },
+  { href: '/rates', label: 'Rates', ic: '·', cluster: 'business', more: 'Billing' },
+  { href: '/ap-protocols', label: 'Client AP Protocols', ic: '·', cluster: 'business', more: 'Billing' },
+
+  // FLAGS IS NOT A RAIL ITEM (2026-10-05). It is the second tab of /daily-ops.
+  // /flags and /tasks are redirect stubs — do not re-add either. A tech still
+  // gets a "Flags" row: see techItem() below.
+  { href: '/daily-ops', label: 'Daily Ops', ic: '◔', cluster: 'ops', more: 'Operations', main: true },
+  { href: '/shift-notes', label: 'Shift Notes', ic: '≡', cluster: 'ops', more: 'Operations', main: true },
+  { href: '/memos', label: 'Memos', ic: '✎', cluster: 'ops', more: 'Operations', main: true },
+  // Leaves the framed app: /runner is the runner's own phone layout.
+  { href: '/runner', label: 'Runner Hub', ic: '·', cluster: 'ops', more: 'Operations' },
+  { href: '/mic-inventory', label: 'Mic Inventory', ic: '·', cluster: 'ops', more: 'Operations' },
+  { href: '/engineers', label: 'Engineers', ic: '·', cluster: 'ops', more: 'Operations' },
+  // Room lock (2026-11-19) — lock / unlock a room's Mac. Owner/manager only
+  // (filtered below; RLS and the database functions say the same).
+  { href: '/rooms', label: 'Room lock', ic: '·', cluster: 'ops', more: 'Operations' },
+
+  { href: '/punches', label: 'Punches', ic: '◷', cluster: 'people', more: 'People' },
+  { href: '/hiring', label: 'Hiring', ic: '·', cluster: 'people', more: 'People' },
+  { href: '/training', label: 'Training', ic: '·', cluster: 'people', more: 'People' },
+  // Job titles and what each carries — read by Hiring.
+  { href: '/positions', label: 'Positions', ic: '·', cluster: 'people', more: 'People' },
+
+  // Nadine's is its own row (Eli, 2026-12-07: "just put this on the rail on its
+  // own for me"). Still Eli-only: filterItems() below drops it for everyone
+  // else, and the page body guards itself.
+  { href: '/nadines', label: "Nadine's", ic: '◇', cluster: 'own', more: 'Other', main: true },
 ]
-const GROUPS: RailItem[] = [
-  // CRM became a group on 2026-10-12. The five title-words on /crm split in
-  // two: Leads, Clients and Registrations stay on one page; Texting and
-  // Campaigns got their own (/texting, Eli only). Lakers moved here out of
-  // Admin — owners + Eli, filtered below.
-  {
-    href: '#crm', label: 'CRM', ic: '◎',
-    children: [
-      { href: '/crm', label: 'Leads & clients', ic: '·' },
-      // The page is called Contacts (Eli, 2026-12-28: "id just change the tab to
-      // Contacts and drop the campaign"). "Contacts & campaigns" (v1.63.1) was
-      // also a letter too long for the rail and ran out of its outline.
-      { href: '/texting', label: 'Contacts', ic: '·' },
-      { href: '/lakers', label: 'Lakers', ic: '·' },
-    ],
-  },
-  // Billing replaces WO Hub (ruling 2026-08-11). /wo-hub still exists and still
-  // works; it is simply no longer in the nav.
-  {
-    href: '#billing', label: 'Billing', ic: '▽',
-    children: [
-      { href: '/billing', label: 'Billing Hub', ic: '·' },
-      { href: '/petty-cash', label: 'Petty Cash', ic: '·' },
-      // SRS payouts (2026-10-01) — owner/manager/billing only (filtered below;
-      // RLS says the same).
-      { href: '/srs', label: 'SRS', ic: '·' },
-      { href: '/ap-protocols', label: 'Client AP Protocols', ic: '·' },
-    ],
-  },
-  {
-    href: '#operations', label: 'Operations', ic: '◔',
-    children: [
-      { href: '/memos', label: 'Memos', ic: '·' },
-      { href: '/shift-notes', label: 'Shift Notes', ic: '·' },
-      // FLAGS IS NOT A RAIL ITEM (2026-10-05). It is the second tab of
-      // /daily-ops. /flags and /tasks are redirect stubs — do not re-add
-      // either. A tech still gets a "Flags" row: see techItem() below.
-      { href: '/daily-ops', label: 'Daily Ops', ic: '·' },
-      // Leaves the framed app: /runner is the runner's own phone layout.
-      { href: '/runner', label: 'Runner Hub', ic: '·' },
-      { href: '/mic-inventory', label: 'Mic Inventory', ic: '·' },
-      { href: '/engineers', label: 'Engineers', ic: '·' },
-    ],
-  },
-  {
-    href: '#hr', label: 'HR', ic: '◷',
-    children: [
-      { href: '/punches', label: 'Punches', ic: '·' },
-      { href: '/hiring', label: 'Hiring', ic: '·' },
-      { href: '/training', label: 'Training', ic: '·' },
-    ],
-  },
-  // ADMIN — settings-shaped pages, edited rarely, read often. Owner / manager /
-  // billing only (the pages here change what things cost). Lakers LEFT this
-  // group for CRM on 2026-10-12.
-  {
-    href: '#admin', label: 'Admin', ic: '⚙',
-    children: [
-      { href: '/rates', label: 'Rates', ic: '·' },
-      // Job titles and what each carries — read by Hiring.
-      { href: '/positions', label: 'Positions', ic: '·' },
-      // Room lock (2026-11-19) — lock / unlock a room's Mac. Owner/manager
-      // only (filtered below; RLS and the database functions say the same).
-      { href: '/rooms', label: 'Room lock', ic: '·' },
-    ],
-  },
-]
+const MORE_ORDER: RailPage['more'][] = ['Billing', 'Operations', 'People', 'Other']
+/** The most rows the menu may hold, Dashboard and Calendar included. At 29.5px
+ *  a row, 14 rows plus More, Settings and Settings' three open rows still fit a
+ *  700px-tall window. Raise it only after measuring. */
+const MAX_MAIN = 14
 // Rarely-used items live behind the foot's Settings disclosure (Eli,
 // 2026-08-17): DEV, the theme toggle, Sign Out. SOP + the hints toggle live on
 // /training (they are learning tools, not settings).
@@ -141,11 +134,9 @@ export function Rail({ hiddenForWelcome = false }: { hiddenForWelcome?: boolean 
   const router = useRouter()
   const isMobile = useIsMobile()
   const [menuOpen, setMenuOpen] = useState(false)
-  /** The group the user opened or closed BY HAND, and the page they did it on.
-   *  It only holds while they stay on that page: navigate anywhere and the rail
-   *  goes back to "open the group you are inside", so it always shows where you
-   *  are. `group: null` = they closed everything. */
-  const [handOpen, setHandOpen] = useState<{ at: string; group: string | null } | null>(null)
+  /** The panel beside the rail: the More pages, or the same pages with a
+   *  switch each (Edit menu). One at a time; closes on any navigation. */
+  const [panel, setPanel] = useState<'more' | 'edit' | null>(null)
   const [theme, setTheme] = useState<'dark' | 'light'>('dark')
   const [settingsOpen, setSettingsOpen] = useState(false)
   // NAV MEMORY (Eli, 2026-11-09 — lib/navMemory). A rail link points at the
@@ -185,7 +176,7 @@ export function Rail({ hiddenForWelcome = false }: { hiddenForWelcome?: boolean 
   const isEli = profile?.email === 'eli@paramountrecording.com'
   const isRunner = profile?.role === 'runner'
   const isTech = profile?.role === 'tech'
-  const filterItems = (items: RailItem[]): RailItem[] => items.filter(item => {
+  const filterItems = <T extends RailItem>(items: T[]): T[] => items.filter(item => {
     // Tech gets neither the money nor the CRM (Eli, 2026-09-16: "they don't
     // need much but cal and flags").
     if (isTech && (item.href === '/crm' || item.href === '/texting')) return false
@@ -223,8 +214,6 @@ export function Rail({ hiddenForWelcome = false }: { hiddenForWelcome?: boolean 
       && profile?.role !== 'billing'
       && profile?.role !== 'asst_manager'
       && profile?.role !== 'owner') return false
-    // A group whose children are all filtered out disappears with them.
-    if (item.children && filterItems(item.children).length === 0) return false
     return true
   })
 
@@ -312,7 +301,7 @@ export function Rail({ hiddenForWelcome = false }: { hiddenForWelcome?: boolean 
   /** A tech's only business on /daily-ops is the Flags tab (the page shows
    *  them nothing else), so their rail row says so and lands there. Same
    *  route, honest label — everyone else sees "Daily Ops". */
-  function techItem(item: RailItem): RailItem {
+  function techItem<T extends RailItem>(item: T): T {
     return isTech && item.href === '/daily-ops'
       ? { ...item, href: '/daily-ops?tab=flags', label: 'Flags' }
       : item
@@ -346,7 +335,8 @@ export function Rail({ hiddenForWelcome = false }: { hiddenForWelcome?: boolean 
         key={item.href}
         href={hrefFor(item)}
         label={item.label}
-        className={`c-rail-link${active ? ' c-on' : ''}`}
+        className={`c-rail-link${active ? ' c-on c-here' : ''}`}
+        ariaCurrent={active ? 'page' : undefined}
         style={item.dim && !active ? { opacity: 0.35 } : undefined}
         onNavigate={() => setMenuOpen(false)}
       >
@@ -357,72 +347,121 @@ export function Rail({ hiddenForWelcome = false }: { hiddenForWelcome?: boolean 
     )
   }
 
-  // Which group you are standing in, and which one is open. A hand toggle wins
-  // only on the page it was made on.
-  const visibleGroups = filterItems(GROUPS).map(g => ({ ...g, children: filterItems(g.children ?? []).map(techItem) }))
-  const hereGroup = visibleGroups.find(g => g.children.length > 1 && g.children.some(c => isActive(c.href)))?.href ?? null
-  const openGroup = handOpen && handOpen.at === pathname ? handOpen.group : hereGroup
+  // ── What is in the menu and what is behind More, for this person ─────────
+  // `key` is the page's own path, kept because techItem() rewrites a tech's
+  // /daily-ops link and the saved lists must not depend on who is looking.
+  const { prefs, failed: prefsFailed, save: savePrefs } = useMenuPrefs(isRunner ? null : profile?.id)
+  const pages = filterItems(PAGES).map(p => ({ ...techItem(p), key: p.href }))
+  const inMenu = (p: { key: string; main?: boolean; locked?: boolean }) =>
+    !!p.locked || ((!!p.main || prefs.pinned.includes(p.key)) && !prefs.unpinned.includes(p.key))
+  const mainPages = pages.filter(inMenu)
+  const morePages = pages.filter(p => !inMenu(p))
+  const moreActive = morePages.some(p => isActive(p.href))
+  // A count is never hidden behind a click: More carries the first one inside it.
+  const moreBadge = morePages.map(p => badgeFor(p.href)).find(Boolean) ?? null
+  const menuFull = mainPages.length >= MAX_MAIN
 
-  /** A group: a parent plus its pages, as a CLICK disclosure — never hover.
-   *
-   *  Hover menus do not exist on a touchscreen, and the managers work off an
-   *  iPad; a hover-only destination is a destination they cannot reach. Tap the
-   *  parent to open, tap again to close. Opening one closes the other.
-   *
-   *  The parent is a BUTTON, not a link (Eli, 2026-09-08: "make it a hidden
-   *  drop down but on click not hover"): nothing navigates by surprise while
-   *  you are looking for a page.
-   *
-   *  THE LINES (ruling 2026-10-12: "i like the lines"). The outline on the
-   *  current page is one of two sanctioned exceptions to the design spec's
-   *  no-lines law (the other is the underline on view tabs). It is an inset
-   *  box-shadow in ink, not a border — see .c-rail-kid.c-on. */
-  function renderGroup(group: RailItem & { children: RailItem[] }) {
-    const kids = group.children
-    // One page for this person → a plain link wearing the group's name and
-    // icon. A dropdown with a single row is a click that buys nothing.
-    if (kids.length === 1) {
-      return renderItem({ ...kids[0], label: group.label, ic: group.ic })
-    }
-    const open = openGroup === group.href
-    const childActive = kids.some(c => isActive(c.href))
-    // Closed: the group carries the first count among its pages.
-    const closedBadge = open ? null : kids.map(c => badgeFor(c.href)).find(Boolean) ?? null
-    return (
-      <div key={group.href} className={`c-rail-group${open ? ' c-open' : ''}`}>
-        <button
-          type="button"
-          onClick={() => setHandOpen({ at: pathname, group: open ? null : group.href })}
-          className={`c-rail-link${childActive || open ? ' c-on' : ''}`}
-          // No `font: inherit` here. The old Billing / Admin buttons carried it and
-          // it overrode .c-rail-link's 12.5px / 600 with the page's 14px / 400, so
-          // a group read bigger and lighter than the links beside it — easy to
-          // miss with two groups, obvious with five (fixed 2026-10-12).
-          style={{ width: '100%', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer' }}
-          aria-expanded={open}
-        >
-          <span className="c-rail-ic">{group.ic}</span>
-          {group.label}
-          {renderBadge(closedBadge)}
-          <span className="c-rail-caret">{open ? '▾' : '▸'}</span>
-        </button>
-        {open && (
-          <div className="c-rail-kids">
-            {kids.map(child => (
-              <MenuLink
-                key={child.href}
-                href={hrefFor(child)}
-                label={child.label}
-                className={`c-rail-kid${isActive(child.href) ? ' c-on' : ''}`}
-                ariaCurrent={isActive(child.href) ? 'page' : undefined}
-                onNavigate={() => setMenuOpen(false)}
-              >
-                {child.label}
-                {renderBadge(badgeFor(child.href))}
-              </MenuLink>
-            ))}
+  // Any navigation closes the panel.
+  useEffect(() => { setPanel(null) }, [pathname])
+  // So does a click anywhere else, and Escape. (The buttons that open it stop
+  // their own click from reaching this, the way components/ui/Hint does.)
+  useEffect(() => {
+    if (!panel) return
+    const close = () => setPanel(null)
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPanel(null) }
+    document.addEventListener('click', close)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('click', close); document.removeEventListener('keydown', onKey) }
+  }, [panel])
+
+  /** Move one page between the menu and More. Stored as a change FROM the
+   *  default, so a default page is only ever in `unpinned` and a non-default
+   *  page only ever in `pinned`. */
+  function togglePage(p: { key: string; main?: boolean; locked?: boolean }) {
+    if (p.locked) return
+    const on = inMenu(p)
+    if (!on && menuFull) return
+    const without = (list: string[]) => list.filter(k => k !== p.key)
+    savePrefs(p.main
+      ? { pinned: without(prefs.pinned), unpinned: on ? [...without(prefs.unpinned), p.key] : without(prefs.unpinned) }
+      : { pinned: on ? without(prefs.pinned) : [...without(prefs.pinned), p.key], unpinned: without(prefs.unpinned) })
+  }
+
+  /** The main rows, with a gap wherever the cluster changes. */
+  function renderMain() {
+    const out: React.ReactNode[] = []
+    mainPages.forEach((p, i) => {
+      if (i > 0 && mainPages[i - 1].cluster !== p.cluster) out.push(<div key={`gap-${p.key}`} className="c-rail-gap" aria-hidden />)
+      out.push(renderItem({ ...p, label: p.mainLabel ?? p.label }))
+    })
+    return out
+  }
+
+  /** The panel. `more`: links under their headings. `edit`: every page this
+   *  person can see, one tap each to keep it in the menu or send it to More. */
+  function renderPanel() {
+    if (!panel) return null
+    if (panel === 'edit') {
+      return (
+        <div className="c-rail-more" role="dialog" aria-label="Edit menu" onClick={e => e.stopPropagation()}>
+          <div className="c-rail-more-top">
+            <span className="c-rail-more-ttl">Edit menu</span>
+            <span className="c-rail-more-n" style={prefsFailed ? { color: 'var(--c-st-hot)' } : undefined}>
+              {prefsFailed ? 'not loaded' : `${mainPages.length} of ${MAX_MAIN}`}
+            </span>
+            <button
+              type="button" className="c-rail-more-reset"
+              disabled={prefs.pinned.length === 0 && prefs.unpinned.length === 0}
+              onClick={() => savePrefs({ pinned: [], unpinned: [] })}
+            >Reset</button>
           </div>
-        )}
+          <div className="c-rail-more-grid">
+            {pages.map(p => {
+              const on = inMenu(p)
+              const blocked = !!p.locked || (!on && menuFull)
+              return (
+                <button
+                  key={p.key} type="button"
+                  className={`c-rail-more-i c-pick${on ? ' c-in' : ''}`}
+                  disabled={blocked} aria-pressed={on}
+                  title={p.locked ? 'Always in the menu' : !on && menuFull ? 'The menu is full. Take one out first.' : on ? 'In the menu. Tap to move it to More.' : 'In More. Tap to keep it in the menu.'}
+                  onClick={() => togglePage(p)}
+                >
+                  <span className="c-rail-more-dot" aria-hidden />
+                  {p.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )
+    }
+    return (
+      <div className="c-rail-more" role="menu" aria-label="More pages" onClick={e => e.stopPropagation()}>
+        {MORE_ORDER.map(heading => {
+          const list = morePages.filter(p => p.more === heading)
+          if (list.length === 0) return null
+          return (
+            <React.Fragment key={heading}>
+              <div className="c-rail-more-h">{heading}</div>
+              <div className="c-rail-more-grid">
+                {list.map(p => (
+                  <MenuLink
+                    key={p.key}
+                    href={hrefFor(p)}
+                    label={p.label}
+                    className={`c-rail-more-i${isActive(p.href) ? ' c-on' : ''}`}
+                    ariaCurrent={isActive(p.href) ? 'page' : undefined}
+                    onNavigate={() => { setPanel(null); setMenuOpen(false) }}
+                  >
+                    {p.label}
+                    {renderBadge(badgeFor(p.href))}
+                  </MenuLink>
+                ))}
+              </div>
+            </React.Fragment>
+          )
+        })}
       </div>
     )
   }
@@ -437,17 +476,42 @@ export function Rail({ hiddenForWelcome = false }: { hiddenForWelcome?: boolean 
       </div>
       {!isRunner && (
         <>
-          {filterItems(TOP).map(i => renderItem(i))}
-          {visibleGroups.map(g => renderGroup(g))}
+          {renderMain()}
         </>
       )}
       <div className="c-rail-foot">
+        {renderPanel()}
+        {!isRunner && morePages.length > 0 && (
+          <button
+            type="button"
+            onClick={e => { e.stopPropagation(); setPanel(p => (p === 'more' ? null : 'more')) }}
+            className={`c-rail-link${panel === 'more' || moreActive ? ' c-on' : ''}${moreActive && panel !== 'more' ? ' c-here' : ''}`}
+            aria-expanded={panel === 'more'}
+            aria-haspopup="menu"
+          >
+            <span className="c-rail-ic">⋯</span>
+            More
+            {panel === 'more' ? null : renderBadge(moreBadge)}
+            <span className="c-rail-caret">▸</span>
+          </button>
+        )}
         {/* SETTINGS — one quiet home for everything used once a week or less
             (Eli, 2026-08-17). Collapsed by default; state is per-render on
             purpose (it should never persist open). */}
         {settingsOpen && (
           <>
             {!isRunner && filterItems(SETTINGS_LINKS).map(i => renderItem(i))}
+            {!isRunner && (
+              <button
+                type="button"
+                onClick={e => { e.stopPropagation(); setPanel(p => (p === 'edit' ? null : 'edit')) }}
+                className={`c-rail-link${panel === 'edit' ? ' c-on' : ''}`}
+                aria-expanded={panel === 'edit'}
+              >
+                <span className="c-rail-ic">☰</span>
+                Edit menu
+              </button>
+            )}
             <button onClick={toggleTheme} className="c-rail-link" aria-label="Toggle light/dark theme">
               <span className="c-rail-ic">{theme === 'dark' ? <Sun size={13} /> : <Moon size={13} />}</span>
               {theme === 'dark' ? 'Light mode' : 'Dark mode'}
@@ -479,11 +543,10 @@ export function Rail({ hiddenForWelcome = false }: { hiddenForWelcome?: boolean 
   }
 
   if (isMobile) {
-    // The phone bar keeps its two shortcuts: CRM and Calendar. CRM is a group
-    // now, so its shortcut lands on Leads & clients and stays lit on any page
-    // inside the group.
-    const crmGroup = visibleGroups.find(g => g.href === '#crm')
-    const crmLit = !!crmGroup && crmGroup.children.some(c => isActive(c.href))
+    // The phone bar keeps its two shortcuts: CRM and Calendar. The CRM one
+    // lands on Leads & clients and stays lit on the pages that used to be its
+    // group (Contacts, Lakers).
+    const crmLit = ['/crm', '/texting', '/lakers'].some(isActive)
     return (
       <>
         <div className="c-mobilebar" style={hideStyle}>
