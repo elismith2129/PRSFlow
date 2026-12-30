@@ -393,6 +393,10 @@ Then, on the archive: "maybe we work on this screen. the campaigns have a thumbn
 
 **Same day, after the push (v1.66.1).** Eli saw the cards live: "im ok with the overall size of the card being slightly smaller so that we can see at least 75% of the campaign." The first build fitted the email to the card's width, so the picture was only the top strip of the flyer. Now fitted by height (top 840px into a 240px window, centred). Cards came out narrower but taller; told Eli plainly. No mock for this one: a tweak to the approved card, checked with a sample flyer.
 
+**Third pass (v1.66.2).** On v1.66.1 live the email sat small with a margin either side. Eli: "I would like it to fill. so maybe we make the campaign pic scrollable? and show at least 1/2?" Now full width, a square window, scrolls inside. To know where the scroll ends the page has to read the email's height, so the thumbnail's sandbox was loosened to same-origin WITHOUT scripts (Claude's call; the reasoning is in the code comment and the CHANGELOG). Lesson: two guesses at "how much of the email" before asking Eli what he pictured; a second mock round would have been quicker than two pushes.
+
+**Asked for next (not built):** on New campaign, a window to scroll and search the people in the picked lists, and to add people either for this one send or to the list for good. Lists are worked out, not stored, so "for good" needs a small saved table of hand-added people. Mock first.
+
 **Also this session:** a strategy talk. Stage the first send (Active, then Lapsed, then Never booked) because the domain has sent about a dozen emails this month; one message and one button per email; watch bounces and unsubscribes.
 
 ### December 29, 2026 (afternoon) — The first real campaign send, and what it shook out (v1.65.1)

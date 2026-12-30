@@ -57,14 +57,14 @@ export const TEST_BATCHES: TestBatch[] = [
   {
     id: 'dec-30-2026-campaign-cards',
     title: 'Campaigns as cards',
-    version: 'v1.66.1',
+    version: 'v1.66.2',
     date: 'Dec 30, 2026',
     intro: "Eli checks these on the Campaigns tab of Contacts.",
     items: [
       {
         id: 'v1660-cards', area: 'Campaigns',
         what: 'Each campaign is a card with a picture',
-        how: "Contacts, Campaigns tab. Each campaign is a card. The picture shows most of the email it sent, top to bottom: the flyer picture and the start of the text. Under it: the subject, then the date, the list and how many people.",
+        how: "Contacts, Campaigns tab. Each campaign is a card. The picture fills the card from side to side and shows about the top half of the email. Scroll inside the picture: it moves down to the address and Unsubscribe at the end. Under it: the subject, then the date, the list and how many people.",
       },
       {
         id: 'v1660-numbers', area: 'Campaigns',

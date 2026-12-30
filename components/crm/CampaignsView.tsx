@@ -133,25 +133,49 @@ async function shrinkPicture(file: File): Promise<File> {
   }
 }
 
-/** The stored email, drawn small. sandbox="" as in the builder preview: nothing
- *  in it can run or be clicked.
- *  Eli, Dec 30, after seeing v1.66.0 (which showed only the top strip): "im ok
- *  with the overall size of the card being slightly smaller so that we can see
- *  at least 75% of the campaign." So the email is fitted by HEIGHT, not width:
- *  the top EMAIL_SHOWN px of it, 600 wide, shrunk to THUMB_H and centred. A
- *  flyer with a tall picture runs about 1,100px, so 840 is three quarters of
- *  it or more; a shorter email shows whole. The page cannot measure the email
- *  (the sandbox forbids it), so this is a fixed window, not a fit.
+/** The stored email on its card: full width, the top half or so showing, the
+ *  rest reached by scrolling inside the picture.
+ *  Eli, Dec 30, three rounds. v1.66.0 showed the top strip only. v1.66.1 fitted
+ *  the email by height with a margin either side: "I would like it to fill. so
+ *  maybe we make the campaign pic scrollable? and show at least 1/2?"
+ *  So: the email is scaled to the card's WIDTH, the window is as tall as it is
+ *  wide (600px of a 600px-wide email, which is about half of a flyer), and the
+ *  window scrolls.
+ *
+ *  sandbox="allow-same-origin" WITHOUT allow-scripts. Scripts still cannot run
+ *  in it (and the server strips them on the way in). Same-origin is only so
+ *  this page can read how tall the email is, once, when it has loaded; without
+ *  that the scroll would not know where to stop. Never add allow-scripts here:
+ *  the two together would let an uploaded email act as the signed-in owner.
+ *  pointer-events are off, so nothing in it can be clicked either.
  *  Mock: docs/design-refs/campaign-archive-options.html, option B. */
-const THUMB_H = 240
-const EMAIL_SHOWN = 840
 function Thumb({ html, children }: { html: string | undefined; children?: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [w, setW] = useState(0)
+  /** The email's own height at 600px wide. 0 until it has loaded. */
+  const [docH, setDocH] = useState(0)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () => setW(el.clientWidth)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  useEffect(() => { setDocH(0) }, [html])
+  const scale = w > 0 ? w / 600 : 0
   return (
-    <div style={{ height: THUMB_H, flexShrink: 0, position: 'relative', overflow: 'hidden', background: html ? '#f3f1ec' : 'var(--c-wash)' }}>
-      {html && (
-        <iframe title="" aria-hidden tabIndex={-1} sandbox="" srcDoc={html} scrolling="no" loading="lazy"
-          style={{ position: 'absolute', top: 0, left: '50%', marginLeft: -300, width: 600, height: EMAIL_SHOWN, border: 0,
-            transform: `scale(${THUMB_H / EMAIL_SHOWN})`, transformOrigin: '50% 0', pointerEvents: 'none' }} />
+    <div ref={ref} style={{ aspectRatio: '1 / 1', flexShrink: 0, position: 'relative', overflow: 'hidden', background: html ? '#f3f1ec' : 'var(--c-wash)' }}>
+      {html && scale > 0 && (
+        <div style={{ position: 'absolute', inset: 0, overflowY: 'auto', overflowX: 'hidden' }}>
+          <div style={{ position: 'relative', overflow: 'hidden', height: Math.ceil(docH * scale) }}>
+            {/* Measured while 1px tall: a taller frame would report its own height, not the email's. */}
+            <iframe title="" aria-hidden tabIndex={-1} sandbox="allow-same-origin" srcDoc={html} scrolling="no"
+              onLoad={e => { if (docH > 0) return; try { const d = e.currentTarget.contentDocument; if (d) setDocH(d.documentElement.scrollHeight) } catch { /* stays unmeasured: blank top */ } }}
+              style={{ position: 'absolute', top: 0, left: 0, width: 600, height: docH || 1, border: 0, transform: `scale(${scale})`, transformOrigin: '0 0', pointerEvents: 'none' }} />
+          </div>
+        </div>
       )}
       {children}
     </div>
@@ -627,7 +651,7 @@ export function CampaignsView({ contacts, monthLabel, today, profile, startList,
               const onDark: React.CSSProperties = { background: '#1b1a17', color: '#ffffff' }
               return (
                 <div key={c.id} role="button" tabIndex={0} onClick={() => s && setOpenId(c.id)} onKeyDown={e => { if (e.key === 'Enter' && s) setOpenId(c.id) }}
-                  style={{ height: 352, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 12, background: 'var(--c-srf)', cursor: s ? 'pointer' : 'default',
+                  style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 12, background: 'var(--c-srf)', cursor: s ? 'pointer' : 'default',
                     boxShadow: waiting ? '0 0 0 2px var(--c-fg)' : '0 0 0 1px var(--c-wash2)', opacity: gone ? 0.6 : 1 }}>
                   <Thumb html={htmlBy[c.id]}>
                     <div style={{ position: 'absolute', left: 10, right: 10, bottom: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -656,7 +680,7 @@ export function CampaignsView({ contacts, monthLabel, today, profile, startList,
                       ) : null}
                     </div>
                   </Thumb>
-                  <div style={{ padding: '11px 13px 12px', display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+                  <div style={{ padding: '11px 13px 12px', display: 'flex', flexDirection: 'column', height: 112, flexShrink: 0 }}>
                     <span style={{ ...cell, fontSize: 14.5, fontWeight: 700, color: 'var(--c-fg)' }} title={c.subject}>{c.subject}</span>
                     <span style={{ ...cell, fontSize: 12 }}>
                       {waiting ? '' : `${day(c.scheduled_for || c.sent_at)} · `}{c.list_label || (s ? '—' : 'Old plain-text send')} · {count.toLocaleString()} {count === 1 ? 'person' : 'people'}

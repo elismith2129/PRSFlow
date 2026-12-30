@@ -20,6 +20,22 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 ---
 
+## v1.66.2 — Campaign card picture fills the card and scrolls — Dec 30, 2026
+
+**Why.** Eli, on v1.66.1 live (the email sat small in the middle with a margin either side): "I would like it to fill. so maybe we make the campaign pic scrollable? and show at least 1/2?"
+
+**What.** `components/crm/CampaignsView.tsx`, `Thumb` only. The email is scaled to the card's width again, the window is square (so it shows the top 600px of a 600px-wide email, about half of a flyer), and the window scrolls to the end of the email. The card's height now follows its width (picture + a 112px strip) instead of a fixed 352px.
+
+**Watch-outs.**
+- **The thumbnail iframe is now `sandbox="allow-same-origin"`, not `sandbox=""`.** Needed so the page can read the email's height once on load; without it the scroll cannot know where the email ends. Scripts still cannot run (no `allow-scripts`, and the server strips them). **Never add `allow-scripts` to it:** the two together would let an uploaded email act as the signed-in owner. The builder preview keeps `sandbox=""`.
+- The height is measured while the frame is 1px tall, once per email. A taller frame reports its own height.
+- With the mouse over a picture, the wheel scrolls the picture first, then the wall.
+- Cards in one row are the same size; card height is no longer a fixed number.
+
+**Checked.** tsc 0, selftest PASS. The measure-and-scale approach was run in headless Chrome with a sample 1,094px flyer at 290 and 370px card widths: fills the width, 55% showing in both. Not seen on the live page by Claude.
+
+---
+
 ## v1.66.1 — Campaign cards show most of the email, not its top strip — Dec 30, 2026
 
 **Why.** Eli, after seeing v1.66.0 live: "im ok with the overall size of the card being slightly smaller so that we can see at least 75% of the campaign." v1.66.0 scaled the email to the card's width and showed its top 150px, which on a flyer is only the top of the picture.
