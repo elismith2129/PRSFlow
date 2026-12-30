@@ -381,6 +381,18 @@ See the "Security hardening" Decisions Log subsection for what shipped. Original
 
 ## 4. Session Notes
 
+### December 30, 2026 — The Campaigns tab becomes a wall of cards (v1.66.0)
+
+Eli upgraded Resend to Pro (no daily cap; Free was 100 a day shared with the app's own alerts and memos), pushed v1.65.1, and tested a scheduled send. The Schedule button was grey because the test had not been sent yet; the test goes at once, only the real send follows the schedule.
+
+Then, on the archive: "maybe we work on this screen. the campaigns have a thumbnail or something?"
+
+**Mock, three ways:** A rows with a picture (Claude's lean, for comparing numbers), B cards, C list and preview. **Eli picked B**, and caught two faults in the drawing: the scheduled card had no numbers, and the box cut the second row of cards off above theirs. "i like this cards one, but i like the metrics at the bottom." Round 2 put five numbers on every card. "yup i like it!"
+
+**Rejected:** A and C. **Claude's calls, not ruled:** Bounced kept on the card (five numbers, not four); the heading "Campaigns"; the scheduled chip dark instead of the mock's amber, because amber is reserved in the palette; the picture is the stored email scaled down, not a saved image.
+
+**Also this session:** a strategy talk. Stage the first send (Active, then Lapsed, then Never booked) because the domain has sent about a dozen emails this month; one message and one button per email; watch bounces and unsubscribes.
+
 ### December 29, 2026 (afternoon) — The first real campaign send, and what it shook out (v1.65.1)
 
 Eli worked through the four setup items himself: `NEXT_PUBLIC_APP_URL` and `RESEND_WEBHOOK_SECRET` in Vercel (redeployed), the Resend webhook, open and click tracking with the tracking name `links`. Pixelgate added the CNAME within the half hour. Then the first real run: a flyer, the test, a send to one address, unsubscribe. "wow worked really well!"

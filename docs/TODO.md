@@ -5,6 +5,13 @@ says what's still owed. Add when something is parked, strike when it ships
 (move it to the CHANGELOG), and date every line so stale items are obvious.
 Newest at the top of each group.*
 
+## Campaign cards (Dec 30, v1.66.0)
+
+- [ ] **Look at it in a browser.** Not seen by Claude. The picture fills the top of each card; the scheduled card shows its time and Cancel on the picture; five numbers along the bottom; tap opens the people. The four items in the Dec 30 test batch. *(Dec 30)*
+- [ ] **Eli to rule if wanted:** scheduled chip is dark, the mock drew amber. *(Dec 30)*
+- [x] ~~Resend plan allowance~~ Eli upgraded to Pro on Dec 29/30: 50,000 a month, no daily cap.
+- [ ] **First real campaign: stage it.** Active clients, then Lapsed, then Never booked, checking Bounced between each. *(Dec 30)*
+
 ## Backup hotfix (Dec 29, v1.64.2)
 
 - [ ] **Re-run Daily Backup by hand** after the push (GitHub → Actions → Daily Backup → Run workflow) and check both steps go green. If the Sheet step is still red, its log now says why; paste it. *(Dec 29)*

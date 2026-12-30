@@ -55,6 +55,35 @@ export type TestBatch = {
 
 export const TEST_BATCHES: TestBatch[] = [
   {
+    id: 'dec-30-2026-campaign-cards',
+    title: 'Campaigns as cards',
+    version: 'v1.66.0',
+    date: 'Dec 30, 2026',
+    intro: "Eli checks these on the Campaigns tab of Contacts.",
+    items: [
+      {
+        id: 'v1660-cards', area: 'Campaigns',
+        what: 'Each campaign is a card with a picture',
+        how: "Contacts, Campaigns tab. Each campaign is a card. The top of the card shows the top of the email it sent. Under it: the subject, then the date, the list and how many people.",
+      },
+      {
+        id: 'v1660-numbers', area: 'Campaigns',
+        what: 'Every card has five numbers along the bottom',
+        how: "Look at the bottom of each card: Delivered, Opened, Clicked, Bounced, Unsub. A sent campaign shows numbers. No card is missing the strip.",
+      },
+      {
+        id: 'v1660-scheduled', area: 'Campaigns',
+        what: 'A scheduled campaign shows its time and Cancel on the picture',
+        how: "Schedule a campaign to yourself for 15 minutes from now. Its card has an outline, Goes and the time on the picture, a Cancel button, and dashes for the numbers. Tap Cancel twice: the card reads Cancelled.",
+      },
+      {
+        id: 'v1660-open', area: 'Campaigns',
+        what: 'Tapping a card opens the people',
+        how: "Tap a sent campaign's card. The six tiles and the list of people show, as before. Back to all campaigns returns to the cards.",
+      },
+    ],
+  },
+  {
     id: 'dec-28-2026-contacts',
     title: 'Contacts, campaigns, and the menu without drop-downs',
     version: 'v1.65.1',

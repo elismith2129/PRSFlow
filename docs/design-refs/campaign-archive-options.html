@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRSFlo — Past campaigns with a picture</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- PAST CAMPAIGNS WITH A PICTURE (Eli, 2026-12-30).
+     Looking at the Campaigns tab the day after the first real send (a screenshot with two rows:
+     "Merry Xmas TEST", scheduled for Dec 30 2:59 PM, and "Christmas cheer and studio discounts!",
+     Dec 29, 1 person, delivered 1, opened 100%, clicked 0%, unsubscribed 1):
+       "maybe we work on this screen. the campagins have a thumbnail or something?"
+
+     What the screen is today (v1.65.1, components/crm/CampaignsView.tsx): the nudge line, then one
+     table "Past campaigns": Sent / Subject / Went to / People / Delivered / Opened / Clicked /
+     Bounced / Unsubscribed. A scheduled campaign sits in the same table with its time and Cancel
+     in the Went to column. Rows are text only. Tapping a row opens its people.
+
+     Where the picture would come from (not built): email_campaigns.html already holds the finished
+     email, so the thumbnail is that email drawn small. No new upload, works for flyer and HTML.
+
+     Three ways drawn. Nothing chosen yet.
+       A. Rows with a picture: today's table, taller rows, a small picture on the left.
+       B. Cards: a wall of pictures with four numbers under each.
+       C. List and preview: campaigns down the left, the picked one big on the right.
+     Claude's lean: A. Eli compares numbers across campaigns and sends a few a month; a table does
+     that best. C is the one to pick if seeing the email itself matters more than comparing.
+
+     Also drawn in all three (Claude's calls, not ruled):
+       - Scheduled campaigns sit in their own short strip above the sent ones, with Cancel.
+       - The heading reads "Campaigns", since a scheduled one is not past.
+       - Bigger numbers; a dash where there is nothing to count yet.
+
+     RULING (Eli, 2026-12-30): "I like B. but i notice one card has the metrics and the others
+     dont. i like this cards one, but i like the metrics at the bottom." A and C REJECTED (left
+     drawn below B for the record). B redrawn, round 2:
+       - Every card carries the numbers along the bottom, the scheduled one too (dashes until it
+         goes). Its time and Cancel moved up onto the picture.
+       - Five numbers, not four: Bounced is back (Claude's call; it is the warning light).
+       - The box is exactly two rows of cards tall, so no card is cut through its numbers. In
+         round 1 the second row was cut off by the box, which read as cards with no numbers.
+
+     Round 2 approved (Eli, 2026-12-30): "yup i like it!" BUILT as v1.66.0. One difference from
+     this drawing: the scheduled chip and outline are dark / plain, not amber, because amber is
+     reserved in the app's palette for warm leads and tentative sessions.
+
+     HOUSE RULE (Eli, 2026-12-28): no explaining sentences inside the app. The grey notes on this
+     page are for choosing; they are NOT part of the screen.
+
+     Made up for the drawing: every campaign except the two from the screenshot, and every number
+     on the made-up ones.
+-->
+<style>
+:root{--c-bg:#0b0a09;--c-fg:#f2efe7;--c-wash:rgba(242,239,231,.06);--c-wash2:rgba(242,239,231,.12);--c-chip-ink:#1c2626;
+  --c-st-hot:#ff5a4d;--c-st-warm:#ffa94d;--c-st-booked:#43dfae;--c-st-cold:#7fb2ff;--c-fg-2:rgba(242,239,231,.72);--c-fg-3:rgba(242,239,231,.45);
+  --c-srf:#151412;--c-softsh:0 2px 5px rgba(0,0,0,.25),0 8px 22px rgba(0,0,0,.22)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--c-bg);color:var(--c-fg);font-family:Inter,-apple-system,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;padding:24px 16px 80px;max-width:1180px;margin:0 auto}
+h1{font-family:'Archivo Black',sans-serif;font-size:20px;font-weight:400}
+.lede{font-size:13px;color:var(--c-fg-2);margin:4px 0 6px;max-width:860px}
+.part{margin:40px 0 6px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.part h2{font-family:'Archivo Black',sans-serif;font-size:16px;font-weight:400}
+.pick{font:800 9.5px Inter;letter-spacing:.08em;text-transform:uppercase;background:var(--c-st-cold);color:var(--c-chip-ink);border-radius:99px;padding:4px 10px}
+.why{font-size:12.5px;color:var(--c-fg-2);margin:2px 0 14px;max-width:860px}
+.why b{color:var(--c-fg)}
+.screen{background:var(--c-srf);border-radius:14px;box-shadow:var(--c-softsh);padding:16px 18px 18px;min-width:0}
+.ptop{display:flex;align-items:baseline;gap:22px;border-bottom:1px solid var(--c-wash2);margin-bottom:14px}
+.ptop .ttl{font-family:'Archivo Black',sans-serif;font-size:17px;padding-bottom:9px}
+.ptop .tab{font:600 13px Inter;color:var(--c-fg-3);padding-bottom:9px}
+.ptop .tab.on{color:var(--c-fg);box-shadow:inset 0 -2px 0 var(--c-fg)}
+.btn{font:800 11px Inter;letter-spacing:.04em;text-transform:uppercase;background:var(--c-fg);color:var(--c-bg);border-radius:99px;padding:9px 16px;white-space:nowrap;display:inline-block}
+.btn.ghost{background:var(--c-wash2);color:var(--c-fg)}
+.btn.sm{padding:6px 11px;font-size:10px}
+.nudge{display:flex;align-items:center;gap:14px;height:56px;padding:0 16px;border-radius:12px;background:var(--c-wash);margin-bottom:14px}
+.nudge b{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:24px;color:var(--c-st-cold)}
+.nudge span{flex:1;font-size:13.5px}
+.nudge span.btn{flex:none;font-size:10px}
+.hd{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
+.hd h3{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:15px}
+.lab{font:400 9.5px 'Archivo Black',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--c-fg-3);margin:0 0 7px}
+.chip{font:800 9px Inter;letter-spacing:.06em;text-transform:uppercase;border-radius:5px;padding:3px 7px;color:var(--c-chip-ink);white-space:nowrap;display:inline-block;background:var(--c-st-warm)}
+.num{font-family:'Archivo Black',sans-serif;font-size:17px;letter-spacing:-.02em}
+.num.dim{color:var(--c-fg-3)}
+.num small{font:500 10.5px 'DM Mono',monospace;color:var(--c-fg-3);margin-left:4px;letter-spacing:0}
+.mono{font:500 11.5px 'DM Mono',monospace;color:var(--c-fg-2)}
+
+/* the email, drawn small. In the build this is the stored email itself, scaled. */
+.th{background:#f3f1ec;border-radius:6px;overflow:hidden;flex:none;display:flex;flex-direction:column;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.th .hero{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;font-family:'Archivo Black',sans-serif;line-height:1.05}
+.th .hero i{font:600 1em Inter;font-style:normal;opacity:.8;letter-spacing:.14em;text-transform:uppercase}
+.th .bd{flex:1;background:#fff;margin:0 6%;padding:6% 8%;display:flex;flex-direction:column;gap:5%}
+.th .ln{height:6%;min-height:2px;background:#d9d5cc;border-radius:2px}
+.th .ln.s{width:60%}.th .ln.h{background:#1b1a17;height:9%;width:80%}
+.th .cta{width:38%;height:13%;min-height:4px;background:#1b1a17;border-radius:2px;margin-top:3%}
+.g1{background:#1f3d33}.g2{background:#2b3a55}.g3{background:#5a2d2d}.g4{background:#3a3340}.g5{background:#6b4a1f}
+
+/* A: rows with a picture */
+.tblA{background:var(--c-bg);border-radius:10px;box-shadow:0 0 0 1px var(--c-wash2);overflow:auto;height:424px}
+.rowA{display:grid;grid-template-columns:58px minmax(0,2fr) 72px 92px 92px 84px 84px 96px;gap:14px;align-items:center;padding:0 14px;height:78px;border-top:1px solid var(--c-wash);min-width:820px}
+.rowA:nth-child(odd){background:var(--c-wash)}
+.rowA.h{position:sticky;top:0;background:var(--c-bg);border-top:0;height:32px;font:800 9.5px Inter;letter-spacing:.1em;text-transform:uppercase;color:var(--c-fg-3);z-index:1}
+.rowA .th{width:50px;height:62px;font-size:4px}
+.rowA .th .hero{height:44%}
+.sj{font:700 14.5px Inter;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wh{font-size:12px;color:var(--c-fg-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sched{background:var(--c-bg);border-radius:10px;box-shadow:0 0 0 1px var(--c-wash2);margin-bottom:14px}
+.sched .rowA{grid-template-columns:58px minmax(0,2fr) 72px minmax(0,1fr) auto;border-top:0;background:none}
+
+/* B: cards */
+.wall{background:var(--c-bg);border-radius:10px;box-shadow:0 0 0 1px var(--c-wash2);height:626px;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-content:start}
+.card{background:var(--c-srf);border-radius:12px;height:292px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 0 1px var(--c-wash2)}
+.card .th{height:150px;border-radius:0;font-size:13px;box-shadow:none;position:relative}
+.card .over{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:8px}
+.card .num{font-size:15.5px}
+.card .th .hero{height:62%}
+.card .in{padding:11px 13px 12px;display:flex;flex-direction:column;flex:1;min-height:0}
+.card .four{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:auto;border-top:1px solid var(--c-wash);padding-top:9px}
+.card .four div{min-width:0}
+.k{font:800 8.5px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--c-fg-3);display:block}
+
+/* C: list and preview */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:14px;height:520px}
+.listC{background:var(--c-bg);border-radius:10px;box-shadow:0 0 0 1px var(--c-wash2);overflow:auto}
+.itC{display:flex;align-items:center;gap:12px;height:72px;padding:0 13px;border-top:1px solid var(--c-wash)}
+.itC:first-child{border-top:0}
+.itC.on{background:var(--c-wash2);box-shadow:inset 3px 0 0 var(--c-fg)}
+.itC .th{width:40px;height:50px;font-size:3.5px}
+.itC .th .hero{height:44%}
+.itC .m{flex:1;min-width:0}
+.pane{background:var(--c-bg);border-radius:10px;box-shadow:0 0 0 1px var(--c-wash2);display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:16px;padding:16px;min-height:0}
+.pane .th{width:100%;height:100%;font-size:15px;border-radius:8px}
+.pane .th .hero{height:46%}
+.tiles{display:flex;flex-direction:column;gap:9px;min-height:0}
+.tile{background:var(--c-wash);border-radius:10px;padding:9px 12px;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.tile .num{font-size:22px}
+@media(max-width:820px){.wall{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr;height:auto}.pane{height:420px}.listC{height:300px}}
+</style>
+</head>
+<body>
+<h1>Past campaigns with a picture</h1>
+<p class="lede">Three ways to lay out the Campaigns tab so each campaign shows a small picture of the email. The picture is the real email drawn small, so there is nothing extra to upload. The grey notes are for choosing and are not part of the screen.</p>
+
+<!-- ============ B ============ -->
+<div class="part"><h2>B · Cards</h2><span class="pick" style="background:var(--c-st-booked)">Your pick · round 2</span></div>
+<p class="why"><b>A wall of pictures, numbers along the bottom of every card.</b> The scheduled one shows dashes until it goes, with its time and Cancel on the picture. Tap a card for the people.</p>
+<div class="screen">
+  <div class="ptop"><span class="ttl">Contacts</span><span class="tab">Contacts</span><span class="tab on">Campaigns</span></div>
+  <div class="nudge"><b>67</b><span>December nudge is due</span><span class="btn ghost sm">Skip December</span><span class="btn sm">Start the December nudge</span></div>
+  <div class="hd"><h3>Campaigns</h3><span class="btn">New campaign</span></div>
+  <div class="wall">
+    <div class="card" style="box-shadow:0 0 0 2px var(--c-st-warm)">
+      <div class="th"><div class="hero g1"><i>paramount</i>HOLIDAY SPECIALS!</div><div class="bd"><div class="ln h"></div><div class="ln"></div></div><div class="over"><span class="chip">Goes Dec 30, 2:59 PM</span><span style="flex:1"></span><span class="btn sm" style="background:#1b1a17;color:#fff">Cancel</span></div></div>
+      <div class="in"><div class="sj">Merry Xmas TEST</div><div class="wh">Hand-picked · 1 person</div>
+        <div class="four"><div><span class="k">Delivered</span><span class="num dim">–</span></div><div><span class="k">Opened</span><span class="num dim">–</span></div><div><span class="k">Clicked</span><span class="num dim">–</span></div><div><span class="k">Bounced</span><span class="num dim">–</span></div><div><span class="k">Unsub</span><span class="num dim">–</span></div></div></div>
+    </div>
+    <div class="card">
+      <div class="th"><div class="hero g1"><i>paramount</i>CHRISTMAS CHEER</div><div class="bd"><div class="ln h"></div><div class="ln"></div></div></div>
+      <div class="in"><div class="sj">Christmas cheer and studio discounts!</div><div class="wh">Dec 29 · Hand-picked · 1 person</div>
+        <div class="four"><div><span class="k">Delivered</span><span class="num">1</span></div><div><span class="k">Opened</span><span class="num">100%</span></div><div><span class="k">Clicked</span><span class="num dim">0%</span></div><div><span class="k">Bounced</span><span class="num dim">0</span></div><div><span class="k">Unsub</span><span class="num">1</span></div></div></div>
+    </div>
+    <div class="card">
+      <div class="th"><div class="hero g2"><i>new room</i>STUDIO F IS OPEN</div><div class="bd"><div class="ln h"></div><div class="ln"></div></div></div>
+      <div class="in"><div class="sj">Studio F is open</div><div class="wh">Dec 9 · Everyone · 2,031 people</div>
+        <div class="four"><div><span class="k">Delivered</span><span class="num">1,964</span></div><div><span class="k">Opened</span><span class="num">41%</span></div><div><span class="k">Clicked</span><span class="num">6%</span></div><div><span class="k">Bounced</span><span class="num">58</span></div><div><span class="k">Unsub</span><span class="num">9</span></div></div></div>
+    </div>
+    <div class="card">
+      <div class="th"><div class="hero g5" style="height:30%"><i>a note from eli</i></div><div class="bd"><div class="ln"></div><div class="ln"></div><div class="ln s"></div></div></div>
+      <div class="in"><div class="sj">Still thinking about a session?</div><div class="wh">Dec 1 · Reached out last month · 74</div>
+        <div class="four"><div><span class="k">Delivered</span><span class="num">72</span></div><div><span class="k">Opened</span><span class="num">55%</span></div><div><span class="k">Clicked</span><span class="num">12%</span></div><div><span class="k">Bounced</span><span class="num">2</span></div><div><span class="k">Unsub</span><span class="num dim">0</span></div></div></div>
+    </div>
+    <div class="card">
+      <div class="th"><div class="hero g3"><i>paramount</i>THANKSGIVING</div><div class="bd"><div class="ln h"></div><div class="ln"></div></div></div>
+      <div class="in"><div class="sj">Thanksgiving week hours and rates</div><div class="wh">Nov 20 · Active clients + Labels · 402</div>
+        <div class="four"><div><span class="k">Delivered</span><span class="num">399</span></div><div><span class="k">Opened</span><span class="num">48%</span></div><div><span class="k">Clicked</span><span class="num">4%</span></div><div><span class="k">Bounced</span><span class="num">3</span></div><div><span class="k">Unsub</span><span class="num">1</span></div></div></div>
+    </div>
+    <div class="card">
+      <div class="th"><div class="hero g4"><i>events</i>BOOK THE LIVE ROOM</div><div class="bd"><div class="ln h"></div><div class="ln"></div></div></div>
+      <div class="in"><div class="sj">Film your next video here</div><div class="wh">Nov 6 · Filming and events · 112</div>
+        <div class="four"><div><span class="k">Delivered</span><span class="num">110</span></div><div><span class="k">Opened</span><span class="num">37%</span></div><div><span class="k">Clicked</span><span class="num">9%</span></div><div><span class="k">Bounced</span><span class="num">2</span></div><div><span class="k">Unsub</span><span class="num dim">0</span></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ A ============ -->
+<div class="part"><h2>A · Rows with a picture · not chosen</h2></div>
+<p class="why"><b>Today's table, made taller, with the picture on the left.</b> Best for comparing numbers down a column. Scheduled campaigns get their own strip on top.</p>
+<div class="screen">
+  <div class="ptop"><span class="ttl">Contacts</span><span class="tab">Contacts</span><span class="tab on">Campaigns</span></div>
+  <div class="nudge"><b>67</b><span>December nudge is due</span><span class="btn ghost sm">Skip December</span><span class="btn sm">Start the December nudge</span></div>
+  <div class="hd"><h3>Campaigns</h3><span class="btn">New campaign</span></div>
+  <div class="lab">Scheduled</div>
+  <div class="sched">
+    <div class="rowA">
+      <div class="th"><div class="hero g1"><i>paramount</i>HOLIDAY<br>SPECIALS!</div><div class="bd"><div class="ln h"></div><div class="ln"></div><div class="ln s"></div><div class="cta"></div></div></div>
+      <div><div class="sj">Merry Xmas TEST</div><div class="wh">Hand-picked</div></div>
+      <div class="num">1<small>people</small></div>
+      <div><span class="chip">Goes Dec 30, 2:59 PM</span></div>
+      <div><span class="btn ghost sm">Cancel</span></div>
+    </div>
+  </div>
+  <div class="lab">Sent</div>
+  <div class="tblA">
+    <div class="rowA h"><div></div><div>Campaign</div><div>People</div><div>Delivered</div><div>Opened</div><div>Clicked</div><div>Bounced</div><div>Unsubscribed</div></div>
+    <div class="rowA">
+      <div class="th"><div class="hero g1"><i>paramount</i>CHRISTMAS<br>CHEER</div><div class="bd"><div class="ln h"></div><div class="ln"></div><div class="ln s"></div><div class="cta"></div></div></div>
+      <div><div class="sj">Christmas cheer and studio discounts!</div><div class="wh">Dec 29 · Hand-picked</div></div>
+      <div class="num">1</div><div class="num">1</div><div class="num">100%</div><div class="num dim">0%</div><div class="num dim">0</div><div class="num">1</div>
+    </div>
+    <div class="rowA">
+      <div class="th"><div class="hero g2"><i>new room</i>STUDIO F<br>IS OPEN</div><div class="bd"><div class="ln h"></div><div class="ln"></div><div class="ln s"></div><div class="cta"></div></div></div>
+      <div><div class="sj">Studio F is open</div><div class="wh">Dec 9 · Everyone</div></div>
+      <div class="num">2,031</div><div class="num">1,964</div><div class="num">41%</div><div class="num">6%</div><div class="num">58</div><div class="num">9</div>
+    </div>
+    <div class="rowA">
+      <div class="th"><div class="hero g5" style="height:26%"><i>a note from eli</i></div><div class="bd"><div class="ln"></div><div class="ln"></div><div class="ln"></div><div class="ln s"></div><div class="cta"></div></div></div>
+      <div><div class="sj">Still thinking about a session?</div><div class="wh">Dec 1 · Reached out last month</div></div>
+      <div class="num">74</div><div class="num">72</div><div class="num">55%</div><div class="num">12%</div><div class="num">2</div><div class="num dim">0</div>
+    </div>
+    <div class="rowA">
+      <div class="th"><div class="hero g3"><i>paramount</i>THANKS-<br>GIVING</div><div class="bd"><div class="ln h"></div><div class="ln"></div><div class="ln s"></div><div class="cta"></div></div></div>
+      <div><div class="sj">Thanksgiving week hours and rates</div><div class="wh">Nov 20 · Active clients + Labels</div></div>
+      <div class="num">402</div><div class="num">399</div><div class="num">48%</div><div class="num">4%</div><div class="num">3</div><div class="num">1</div>
+    </div>
+    <div class="rowA">
+      <div class="th"><div class="hero g4"><i>events</i>BOOK THE<br>LIVE ROOM</div><div class="bd"><div class="ln h"></div><div class="ln"></div><div class="ln s"></div><div class="cta"></div></div></div>
+      <div><div class="sj">Film your next video here</div><div class="wh">Nov 6 · Filming and events</div></div>
+      <div class="num">112</div><div class="num">110</div><div class="num">37%</div><div class="num">9%</div><div class="num">2</div><div class="num dim">0</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ C ============ -->
+<div class="part"><h2>C · List and preview · not chosen</h2></div>
+<p class="why"><b>Campaigns down the left, the one you pick shown big on the right</b> with the whole email and its numbers. Best for seeing exactly what went out. You compare campaigns one at a time, not side by side.</p>
+<div class="screen">
+  <div class="ptop"><span class="ttl">Contacts</span><span class="tab">Contacts</span><span class="tab on">Campaigns</span></div>
+  <div class="nudge"><b>67</b><span>December nudge is due</span><span class="btn ghost sm">Skip December</span><span class="btn sm">Start the December nudge</span></div>
+  <div class="hd"><h3>Campaigns</h3><span class="btn">New campaign</span></div>
+  <div class="split">
+    <div class="listC">
+      <div class="itC"><div class="th"><div class="hero g1">HOLIDAY</div><div class="bd"><div class="ln h"></div><div class="ln"></div></div></div><div class="m"><div class="sj">Merry Xmas TEST</div><div class="wh"><span class="chip">Goes Dec 30, 2:59 PM</span></div></div><div class="num">1</div></div>
+      <div class="itC"><div class="th"><div class="hero g1">CHEER</div><div class="bd"><div class="ln h"></div><div class="ln"></div></div></div><div class="m"><div class="sj">Christmas cheer and studio discounts!</div><div class="wh">Dec 29 · Hand-picked</div></div><div class="num">1</div></div>
+      <div class="itC on"><div class="th"><div class="hero g2">STUDIO F</div><div class="bd"><div class="ln h"></div><div class="ln"></div></div></div><div class="m"><div class="sj">Studio F is open</div><div class="wh">Dec 9 · Everyone</div></div><div class="num">2,031</div></div>
+      <div class="itC"><div class="th"><div class="hero g5" style="height:26%"></div><div class="bd"><div class="ln"></div><div class="ln"></div><div class="ln s"></div></div></div><div class="m"><div class="sj">Still thinking about a session?</div><div class="wh">Dec 1 · Reached out last month</div></div><div class="num">74</div></div>
+      <div class="itC"><div class="th"><div class="hero g3">THANKS</div><div class="bd"><div class="ln h"></div><div class="ln"></div></div></div><div class="m"><div class="sj">Thanksgiving week hours and rates</div><div class="wh">Nov 20 · Active clients + Labels</div></div><div class="num">402</div></div>
+      <div class="itC"><div class="th"><div class="hero g4">LIVE ROOM</div><div class="bd"><div class="ln h"></div><div class="ln"></div></div></div><div class="m"><div class="sj">Film your next video here</div><div class="wh">Nov 6 · Filming and events</div></div><div class="num">112</div></div>
+    </div>
+    <div class="pane">
+      <div class="th"><div class="hero g2"><i>new room</i>STUDIO F<br>IS OPEN</div><div class="bd"><div class="ln h"></div><div class="ln"></div><div class="ln"></div><div class="ln s"></div><div class="cta"></div></div></div>
+      <div class="tiles">
+        <div class="tile"><span class="k">People</span><span class="num">2,031</span></div>
+        <div class="tile"><span class="k">Delivered</span><span class="num">1,964</span></div>
+        <div class="tile"><span class="k">Opened</span><span class="num">41%<small>805</small></span></div>
+        <div class="tile"><span class="k">Clicked</span><span class="num">6%<small>118</small></span></div>
+        <div class="tile"><span class="k">Bounced</span><span class="num">58</span></div>
+        <div class="tile"><span class="k">Unsubscribed</span><span class="num">9</span></div>
+        <span class="btn ghost" style="text-align:center">See the people</span>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

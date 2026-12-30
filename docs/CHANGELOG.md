@@ -20,6 +20,33 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 ---
 
+## v1.66.0 — Campaigns tab: a card per campaign, with a picture of the email — Dec 30, 2026
+
+**Why.** Eli, looking at the Campaigns tab: "maybe we work on this screen. the campaigns have a thumbnail or something?" Three layouts mocked (`docs/design-refs/campaign-archive-options.html`): rows with a picture, cards, list and preview. "I like B. but i notice one card has the metrics and the others dont ... i like the metrics at the bottom." Redrawn with numbers on every card: "yup i like it!"
+
+**What.** `components/crm/CampaignsView.tsx` only.
+- The table of past campaigns is replaced by a wall of cards (fixed 292px tall, the wall scrolls). Each card: the top of the stored email drawn small, subject, date · list · people, then Delivered / Opened / Clicked / Bounced / Unsub along the bottom.
+- New `Thumb`: a `sandbox=""` iframe of `email_campaigns.html`, 600px wide, scaled to the card with a ResizeObserver. Nothing in it can run or be clicked.
+- The email HTML is read in a second query, once per campaign (`htmlAsked` ref), so a realtime tick does not re-download it.
+- A scheduled campaign: outlined card, "Goes <time>" and Cancel (two taps) on the picture, dashes for numbers. Finish sending / Finish cancelling / Cancelled sit in the same place.
+- Heading reads "Campaigns", not "Past campaigns".
+- Tapping a card opens the people, as tapping a row did.
+
+**Migrations.** None.
+
+**Watch-outs.**
+- **The scheduled chip is dark, not amber as in the mock.** Amber (`--c-st-warm`) is reserved for warm leads and tentative sessions.
+- **Up to 60 small iframes on one page.** Fine at a few campaigns a month; `loading="lazy"` is set. If the tab ever feels slow, store a real thumbnail image at build time.
+- **A failed picture read is silent** (the card shows a blank top) and is retried on the next load. The numbers do not depend on it.
+- Old plain-text sends have no stored email: blank top.
+- The Went-to table columns (`ACOLS`) are gone; the people table inside a campaign is unchanged.
+
+**Checked.** tsc 0, selftest PASS. The scaling was checked in headless Chrome with a sample flyer at three card widths. The page itself has NOT been seen in a browser by Claude.
+
+**Files.** `components/crm/CampaignsView.tsx`, `docs/design-refs/campaign-archive-options.html`.
+
+---
+
 ## v1.65.1 — Campaigns after the first real send: the ad line, and the flyer greeting — Dec 29, 2026
 
 **Why.** Eli ran the first real send (flyer, test, one person, unsubscribe) on Dec 29 and it worked. Two things came out of it. He asked "i want to make sure that we are completely legal in california": the FTC's CAN-SPAM checklist asks a commercial email to say it is an ad, and nothing in ours did. And the flyer text box showed "Hi [First Name]," as grey example text that vanished on typing: "it should retain the first part with the name yeah?"

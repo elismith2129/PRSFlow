@@ -25,8 +25,12 @@
 // campaign can be cancelled from the archive until its time. Cancelling a big
 // one takes a few minutes, because each email is pulled back singly.
 //
-// THE ARCHIVE is every campaign with the same six numbers, and the people
-// behind each number. The numbers come from Resend through /api/resend-webhook;
+// THE ARCHIVE is a wall of cards (v1.66.0, Eli 2026-12-30: "the campaigns have
+// a thumbnail or something?" then "I like B ... i like the metrics at the
+// bottom"; mock docs/design-refs/campaign-archive-options.html). Each card is
+// the top of the stored email drawn small, the subject, who it went to, and
+// five numbers along the bottom. A scheduled card carries its time and Cancel
+// on the picture and dashes for numbers. Tap a card for the people behind it. The numbers come from Resend through /api/resend-webhook;
 // until that is connected they read 0. Clicks are dependable. Opens are rough.
 //
 // THE MONTHLY NUDGE is a line at the top when this month's has not been sent
@@ -66,7 +70,6 @@ const BOX_H = 580
 // The flyer text box starts with this as real text (Eli, Dec 29): he should not
 // have to retype the greeting each time. [First Name] is swapped per person on send.
 const GREETING = 'Hi [First Name],\n\n'
-const ACOLS = 'minmax(0,72px) minmax(0,1.7fr) minmax(0,1.1fr) 70px 84px 84px 80px 78px 104px'
 const PCOLS = 'minmax(0,1.2fr) minmax(0,1.6fr) 110px minmax(0,1.2fr)'
 
 const head: React.CSSProperties = {
@@ -130,6 +133,34 @@ async function shrinkPicture(file: File): Promise<File> {
   }
 }
 
+/** The stored email, drawn small: the top of it, 600px wide, scaled to the card.
+ *  sandbox="" as in the builder preview: nothing in it can run or be clicked.
+ *  Mock: docs/design-refs/campaign-archive-options.html, option B (Eli, Dec 30). */
+const THUMB_H = 150
+function Thumb({ html, children }: { html: string | undefined; children?: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [w, setW] = useState(0)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () => setW(el.clientWidth)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const scale = w > 0 ? w / 600 : 0
+  return (
+    <div ref={ref} style={{ height: THUMB_H, flexShrink: 0, position: 'relative', overflow: 'hidden', background: html ? '#f3f1ec' : 'var(--c-wash)' }}>
+      {html && scale > 0 && (
+        <iframe title="" aria-hidden tabIndex={-1} sandbox="" srcDoc={html} scrolling="no" loading="lazy"
+          style={{ width: 600, height: Math.ceil(THUMB_H / scale), border: 0, display: 'block', transform: `scale(${scale})`, transformOrigin: '0 0', pointerEvents: 'none' }} />
+      )}
+      {children}
+    </div>
+  )
+}
+
 export function CampaignsView({ contacts, monthLabel, today, profile, startList, onStarted }: {
   contacts: Contact[]
   /** Last calendar month's name ("December"). */
@@ -152,6 +183,10 @@ export function CampaignsView({ contacts, monthLabel, today, profile, startList,
   const [people, setPeople] = useState<Person[]>([])
   const [slice, setSlice] = useState<Slice>('all')
   const [resuming, setResuming] = useState<string | null>(null)
+  /** Each campaign's finished email, for the picture on its card. Read once
+   *  per campaign: a sent email never changes. */
+  const [htmlBy, setHtmlBy] = useState<Record<string, string>>({})
+  const htmlAsked = useRef<Set<string>>(new Set())
 
   const loadCampaigns = useCallback(async () => {
     const { data, error } = await supabase.from('email_campaigns')
@@ -162,6 +197,18 @@ export function CampaignsView({ contacts, monthLabel, today, profile, startList,
     setCampaigns(rows)
     setLoaded(true)
     const ids = rows.filter(c => c.status !== 'skipped').map(c => c.id)
+    const want = ids.filter(id => !htmlAsked.current.has(id))
+    if (want.length > 0) {
+      want.forEach(id => htmlAsked.current.add(id))
+      supabase.from('email_campaigns').select('id, html').in('id', want).then(({ data: pics, error: e3 }) => {
+        if (!dbResult('Loading campaign pictures', e3, { silent: true })) { want.forEach(id => htmlAsked.current.delete(id)); return }
+        setHtmlBy(prev => {
+          const next = { ...prev }
+          for (const r of (pics || []) as { id: string; html: string | null }[]) if (r.html) next[r.id] = r.html
+          return next
+        })
+      })
+    }
     if (ids.length === 0) { setStats({}); return }
     const { data: st, error: e2 } = await supabase.from('email_campaign_stats').select('*').in('campaign_id', ids)
     if (!dbResult('Loading campaign results', e2)) return
@@ -555,7 +602,7 @@ export function CampaignsView({ contacts, monthLabel, today, profile, startList,
           </div>
         )}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 44 }}>
-          <span style={{ ...big, fontSize: 15, flex: 1 }}>{open ? open.subject : 'Past campaigns'}</span>
+          <span style={{ ...big, fontSize: 15, flex: 1 }}>{open ? open.subject : 'Campaigns'}</span>
           {open
             ? <button type="button" className="c-soft" style={softBtn} onClick={() => setOpenId(null)}>Back to all campaigns</button>
             : <button type="button" className="c-btn" style={{ padding: '10px 18px', fontSize: 11.5 }} onClick={() => setMode('new')}>New campaign</button>}
@@ -563,54 +610,74 @@ export function CampaignsView({ contacts, monthLabel, today, profile, startList,
       </div>
 
       {!open ? (
-        <>
-          <div style={{ display: 'grid', gridTemplateColumns: ACOLS, gap: 12, padding: '8px 16px', flexShrink: 0 }}>
-            <span style={head}>Sent</span><span style={head}>Subject</span><span style={head}>Went to</span><span style={head}>People</span>
-            <span style={head}>Delivered</span><span style={head}>Opened</span><span style={head}>Clicked</span><span style={head}>Bounced</span><span style={head}>Unsubscribed</span>
-          </div>
-          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
-            {shown.map((c, i) => {
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '6px 16px 16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0,1fr)' : 'repeat(auto-fill, minmax(300px, 1fr))', gap: 14, alignContent: 'start' }}>
+            {shown.map(c => {
               const s = stats[c.id]
               const base = s ? (s.delivered || s.sent) : 0
               // Still waiting at Resend for its send time.
               const waiting = c.status === 'scheduled' && !!c.scheduled_for && new Date(c.scheduled_for).getTime() > Date.now()
+              const gone = c.status === 'cancelled'
+              // Nothing has been counted yet for one that has not gone out.
+              const counted = !!s && !waiting && !gone
+              const count = s ? s.total : c.recipient_count
+              const num = (label: string, v: string, color?: string) => (
+                <div style={{ minWidth: 0 }}>
+                  <span style={{ ...head, fontSize: 9, display: 'block' }}>{label}</span>
+                  <span style={{ ...big, fontSize: 16, color: v === '0' || v === '0%' || v === '–' || v === '—' ? 'var(--c-fg-3)' : color ?? 'var(--c-fg)' }}>{v}</span>
+                </div>
+              )
+              const onDark: React.CSSProperties = { background: '#1b1a17', color: '#ffffff' }
               return (
                 <div key={c.id} role="button" tabIndex={0} onClick={() => s && setOpenId(c.id)} onKeyDown={e => { if (e.key === 'Enter' && s) setOpenId(c.id) }}
-                  style={{ display: 'grid', gridTemplateColumns: ACOLS, gap: 12, padding: '0 16px', height: 48, alignItems: 'center', background: band(i), cursor: s ? 'pointer' : 'default' }}>
-                  <span style={mono}>{day(c.scheduled_for || c.sent_at)}</span>
-                  <span style={{ ...cell, fontSize: 13.5, fontWeight: 600, color: c.status === 'cancelled' ? 'var(--c-fg-3)' : 'var(--c-fg)' }}>{c.subject}</span>
-                  <span style={cell}>
-                    {c.status === 'sending' && s && s.queued > 0
-                      ? <button type="button" className="c-btn" style={{ padding: '6px 12px', fontSize: 10 }} disabled={!!resuming}
+                  style={{ height: 292, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 12, background: 'var(--c-srf)', cursor: s ? 'pointer' : 'default',
+                    boxShadow: waiting ? '0 0 0 2px var(--c-fg)' : '0 0 0 1px var(--c-wash2)', opacity: gone ? 0.6 : 1 }}>
+                  <Thumb html={htmlBy[c.id]}>
+                    <div style={{ position: 'absolute', left: 10, right: 10, bottom: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
+                      {c.status === 'sending' && s && s.queued > 0 ? (
+                        <button type="button" className="c-btn" style={{ padding: '7px 12px', fontSize: 10, ...onDark }} disabled={!!resuming}
                           onClick={e => { e.stopPropagation(); finish(c) }}>
                           {resuming === c.id ? `Sending ${progress?.done ?? 0}…` : `Finish sending · ${s.queued.toLocaleString()} left`}
                         </button>
-                      : waiting && s
-                        ? <button type="button" className="c-soft" disabled={!!resuming} title={`Scheduled for ${stamp(c.scheduled_for)}. Tap to cancel.`}
-                            style={{ ...softBtn, padding: '6px 12px', fontSize: 10, ...(cancelArm === c.id ? { background: 'var(--c-st-hot)', color: 'var(--c-hot-text)' } : {}) }}
+                      ) : waiting && s ? (
+                        <>
+                          <span style={{ ...onDark, borderRadius: 5, padding: '4px 8px', fontFamily: 'Inter', fontSize: 10, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>Goes {stamp(c.scheduled_for)}</span>
+                          <span style={{ flex: 1 }} />
+                          <button type="button" className="c-btn" disabled={!!resuming}
+                            style={{ padding: '7px 12px', fontSize: 10, ...(cancelArm === c.id ? { background: 'var(--c-st-hot)', color: 'var(--c-hot-text)' } : onDark) }}
                             onClick={e => { e.stopPropagation(); cancelScheduled(c) }}>
-                            {resuming === c.id ? `Cancelling ${progress?.done ?? 0}…` : cancelArm === c.id ? 'Tap again to cancel' : `${stamp(c.scheduled_for)} · Cancel`}
+                            {resuming === c.id ? `Cancelling ${progress?.done ?? 0}…` : cancelArm === c.id ? 'Tap again to cancel' : 'Cancel'}
                           </button>
-                        : c.status === 'cancelling' && s && s.scheduled > 0
-                          ? <button type="button" className="c-btn" disabled={!!resuming} style={{ padding: '6px 12px', fontSize: 10 }}
-                              onClick={e => { e.stopPropagation(); cancelScheduled(c) }}>
-                              {resuming === c.id ? `Cancelling ${progress?.done ?? 0}…` : `Finish cancelling · ${s.scheduled.toLocaleString()} still going out`}
-                            </button>
-                          : c.status === 'cancelled' ? 'Cancelled'
-                            : c.list_label || (s ? '—' : 'Old plain-text send')}
-                  </span>
-                  <span style={{ ...mono, color: 'var(--c-fg)' }}>{(s ? s.total : c.recipient_count).toLocaleString()}</span>
-                  <span style={mono}>{s ? s.delivered.toLocaleString() : '—'}</span>
-                  <span style={mono}>{s ? pct(s.opened, base) : '—'}</span>
-                  <span style={{ ...mono, color: s && s.clicked ? 'var(--c-st-booked)' : undefined }}>{s ? pct(s.clicked, base) : '—'}</span>
-                  <span style={{ ...mono, color: s && s.bounced ? 'var(--c-st-hot)' : undefined }}>{s ? s.bounced.toLocaleString() : '—'}</span>
-                  <span style={mono}>{s ? s.unsubscribed.toLocaleString() : '—'}</span>
+                        </>
+                      ) : c.status === 'cancelling' && s && s.scheduled > 0 ? (
+                        <button type="button" className="c-btn" disabled={!!resuming} style={{ padding: '7px 12px', fontSize: 10, ...onDark }}
+                          onClick={e => { e.stopPropagation(); cancelScheduled(c) }}>
+                          {resuming === c.id ? `Cancelling ${progress?.done ?? 0}…` : `Finish cancelling · ${s.scheduled.toLocaleString()} still going out`}
+                        </button>
+                      ) : gone ? (
+                        <span style={{ ...onDark, borderRadius: 5, padding: '4px 8px', fontFamily: 'Inter', fontSize: 10, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase' }}>Cancelled</span>
+                      ) : null}
+                    </div>
+                  </Thumb>
+                  <div style={{ padding: '11px 13px 12px', display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+                    <span style={{ ...cell, fontSize: 14.5, fontWeight: 700, color: 'var(--c-fg)' }} title={c.subject}>{c.subject}</span>
+                    <span style={{ ...cell, fontSize: 12 }}>
+                      {waiting ? '' : `${day(c.scheduled_for || c.sent_at)} · `}{c.list_label || (s ? '—' : 'Old plain-text send')} · {count.toLocaleString()} {count === 1 ? 'person' : 'people'}
+                    </span>
+                    <div style={{ marginTop: 'auto', paddingTop: 9, borderTop: '1px solid var(--c-wash)', display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0,1fr))', gap: 4 }}>
+                      {num('Delivered', counted ? s.delivered.toLocaleString() : '–')}
+                      {num('Opened', counted ? pct(s.opened, base) : '–')}
+                      {num('Clicked', counted ? pct(s.clicked, base) : '–', 'var(--c-st-booked)')}
+                      {num('Bounced', counted ? s.bounced.toLocaleString() : '–', 'var(--c-st-hot)')}
+                      {num('Unsub', counted ? s.unsubscribed.toLocaleString() : '–')}
+                    </div>
+                  </div>
                 </div>
               )
             })}
-            {loaded && shown.length === 0 && <div className="c-bempty">No campaigns sent yet.</div>}
           </div>
-        </>
+          {loaded && shown.length === 0 && <div className="c-bempty">No campaigns sent yet.</div>}
+        </div>
       ) : (
         <>
           <div style={{ padding: '0 16px', flexShrink: 0 }}>
