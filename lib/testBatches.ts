@@ -56,8 +56,8 @@ export type TestBatch = {
 export const TEST_BATCHES: TestBatch[] = [
   {
     id: 'dec-30-2026-campaign-cards',
-    title: 'Campaigns as cards',
-    version: 'v1.66.2',
+    title: 'Campaigns as cards, and the people window',
+    version: 'v1.67.0',
     date: 'Dec 30, 2026',
     intro: "Eli checks these on the Campaigns tab of Contacts.",
     items: [
@@ -75,6 +75,26 @@ export const TEST_BATCHES: TestBatch[] = [
         id: 'v1660-scheduled', area: 'Campaigns',
         what: 'A scheduled campaign shows its time and Cancel on the picture',
         how: "Schedule a campaign to yourself for 15 minutes from now. Its card has an outline, Goes and the time on the picture, a Cancel button, and dashes for the numbers. Tap Cancel twice: the card reads Cancelled.",
+      },
+      {
+        id: 'v1670-window', area: 'Campaigns',
+        what: 'The people window lists who is getting the email',
+        how: "Contacts, Campaigns, New campaign. Pick Reached out last month. Tap See and edit the people. A window lists them all with name, email and the list they are on. Type part of a name: the list narrows.",
+      },
+      {
+        id: 'v1670-thissend', area: 'Campaigns',
+        what: 'Add and take off for this send only',
+        how: "In the window, tap Take off on someone: the count at the bottom and the big number behind drop by one. Search for someone not on the send, tap Add, then This send only: they appear marked Added, this send. Start a new campaign: neither change carried over.",
+      },
+      {
+        id: 'v1670-forgood', area: 'Campaigns',
+        what: 'Add to the list for good, and undo it',
+        how: "In the window, search for someone not on the send, tap Add, then On Reached out last month for good. They show marked Added for good. Close it, go to the Contacts tab: that list's number is one higher. Back in the window, tap Take off on them, then Off Reached out last month for good: the number goes back.",
+      },
+      {
+        id: 'v1670-new', area: 'Campaigns',
+        what: 'A brand-new address can be added',
+        how: "In the window, type a full email address that is not in Contacts. A New address row appears. Tap Add, type a name, choose This send only. They are on the send, and on the Contacts tab they now show under Everyone.",
       },
       {
         id: 'v1660-open', area: 'Campaigns',

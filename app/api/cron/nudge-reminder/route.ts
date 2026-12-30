@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { CONTACT_LISTS } from '@/lib/contacts'
 import { adminClient, appOrigin, laToday, loadContacts } from '@/lib/server/campaigns'
 import { sendMail, esc } from '@/lib/sendMail'
 
@@ -32,7 +33,9 @@ export async function GET(request: Request) {
   let lastMonth: string
   try {
     const built = await loadContacts(db)
-    count = built.contacts.filter(c => c.nudge && !c.unsubscribed).length
+    // The same rule the page uses: the nudge list, plus anyone put on it by hand for good (v1.67.0).
+    const onNudge = CONTACT_LISTS.find(l => l.key === 'nudge')
+    count = built.contacts.filter(c => !!onNudge && onNudge.is(c) && !c.unsubscribed).length
     lastMonth = built.monthLabel
   } catch (e: unknown) {
     return NextResponse.json({ error: e instanceof Error ? e.message : 'could not build the list' }, { status: 500 })

@@ -72,6 +72,14 @@ export interface CtLead {
   session_date: string | null
 }
 
+/** A row of contact_list_adds: an address put on a list by hand (v1.67.0). */
+export interface CtAdd {
+  email: string
+  name: string | null
+  /** One of the nine list keys, or 'contact' (a new address, on no list by hand). */
+  list_key: string
+}
+
 export interface Contact {
   email: string
   name: string
@@ -93,6 +101,10 @@ export interface Contact {
   /** On the monthly nudge list: reached out last calendar month and is a
    *  first-timer or did not book. */
   nudge: boolean
+  /** Lists this person was put on by hand, for good (contact_list_adds). */
+  addedTo: ContactListKey[]
+  /** Known only because someone typed the address in: no account, no inquiry. */
+  handOnly: boolean
 }
 
 export interface MissingClient {
@@ -183,6 +195,7 @@ interface Acc {
   leads: CtLead[]
   optOut: boolean
   star: boolean
+  addedTo: Set<string>
 }
 
 export function buildContacts(input: {
@@ -192,6 +205,8 @@ export function buildContacts(input: {
   bookings: CtBooking[]
   /** Rows of email_suppressions. Optional so older callers still work. */
   suppressed?: { email: string; reason: string | null }[]
+  /** Rows of contact_list_adds. Optional so older callers still work. */
+  adds?: CtAdd[]
   today: string
 }): { contacts: Contact[]; missing: MissingClient[]; monthLabel: string } {
   const { leads, clients, people, bookings, today } = input
@@ -230,7 +245,7 @@ export function buildContacts(input: {
   const acc = (email: string): Acc => {
     let a = accs.get(email)
     if (!a) {
-      a = { email, clientIds: new Set(), name: '', nameRank: 0, nameAt: '', company: null, leads: [], optOut: false, star: false }
+      a = { email, clientIds: new Set(), name: '', nameRank: 0, nameAt: '', company: null, leads: [], optOut: false, star: false, addedTo: new Set() }
       accs.set(email, a)
     }
     return a
@@ -280,6 +295,16 @@ export function buildContacts(input: {
       if (l.all_star) a.star = true
       offerName(a, personName(l.fname, l.lname), 1, l.created_at || '', null)
     }
+  }
+
+  // Hand-added people. A typed name ranks below every other source: if the
+  // address later turns up on an account or an inquiry, that name wins.
+  for (const r of input.adds ?? []) {
+    const e = emailsIn(r.email)[0]
+    if (!e) continue
+    const a = acc(e)
+    if (r.list_key !== 'contact') a.addedTo.add(r.list_key)
+    offerName(a, (r.name || '').trim(), 0.5, '', null)
   }
 
   const contacts: Contact[] = []
@@ -363,6 +388,8 @@ export function buildContacts(input: {
       blocked: blockedBy.get(a.email) ?? (a.optOut ? 'unsubscribed' : null),
       allStar: a.star,
       nudge,
+      addedTo: LIST_KEYS.filter(k => a.addedTo.has(k)),
+      handOnly: a.clientIds.size === 0 && a.leads.length === 0,
     })
   }
   contacts.sort((x, y) =>
@@ -405,18 +432,25 @@ export function buildContacts(input: {
 }
 
 export type ContactListKey = 'everyone' | 'clients' | 'active' | 'lapsed' | 'labels' | 'cod' | 'film' | 'never' | 'nudge'
+const LIST_KEYS: ContactListKey[] = ['everyone', 'clients', 'active', 'lapsed', 'labels', 'cod', 'film', 'never', 'nudge']
+
+/** A list is its rule, OR having been put on it by hand for good (v1.67.0,
+ *  Eli 2026-12-30: "itll just stay on any segment"). `rule` alone is kept so a
+ *  page can say WHY someone is on a list. */
+const list = (key: ContactListKey, label: string, rule: (c: Contact) => boolean) =>
+  ({ key, label, rule, is: (c: Contact) => rule(c) || c.addedTo.includes(key) })
 
 /** The nine ready-made lists (ruling 2026-12-28: "i like B", no filter builder). */
-export const CONTACT_LISTS: { key: ContactListKey; label: string; is: (c: Contact) => boolean }[] = [
-  { key: 'everyone', label: 'Everyone', is: () => true },
-  { key: 'clients', label: 'All clients', is: c => c.isClient },
-  { key: 'active', label: 'Active clients', is: c => c.isClient && c.active },
-  { key: 'lapsed', label: 'Lapsed clients', is: c => c.isClient && !c.active },
-  { key: 'labels', label: 'Labels', is: c => c.isClient && c.billing === 'Label' },
-  { key: 'cod', label: 'COD clients', is: c => c.isClient && c.billing === 'COD' },
-  { key: 'film', label: 'Filming and events', is: c => c.filmingOrEvent },
-  { key: 'never', label: 'Never booked', is: c => !c.isClient },
-  { key: 'nudge', label: 'Reached out last month', is: c => c.nudge },
+export const CONTACT_LISTS: { key: ContactListKey; label: string; rule: (c: Contact) => boolean; is: (c: Contact) => boolean }[] = [
+  list('everyone', 'Everyone', () => true),
+  list('clients', 'All clients', c => c.isClient),
+  list('active', 'Active clients', c => c.isClient && c.active),
+  list('lapsed', 'Lapsed clients', c => c.isClient && !c.active),
+  list('labels', 'Labels', c => c.isClient && c.billing === 'Label'),
+  list('cod', 'COD clients', c => c.isClient && c.billing === 'COD'),
+  list('film', 'Filming and events', c => c.filmingOrEvent),
+  list('never', 'Never booked', c => !c.isClient),
+  list('nudge', 'Reached out last month', c => c.nudge),
 ]
 
 // ── WHO A CAMPAIGN GOES TO (v1.65.0, Eli 2026-12-29: "should be able to build

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase, Lead } from '@/lib/supabase'
 import { CampaignsView } from '@/components/crm/CampaignsView'
 import { ContactsView } from '@/components/crm/ContactsView'
-import { buildContacts, ContactListKey, CtBooking, CtClient, CtPerson } from '@/lib/contacts'
+import { buildContacts, ContactListKey, CtAdd, CtBooking, CtClient, CtPerson } from '@/lib/contacts'
 import { dbResult } from '@/lib/db'
 import { getLocalToday } from '@/lib/time'
 import { useClientsVersion } from '@/hooks/useClientsVersion'
@@ -113,6 +113,8 @@ export default function TextingPage() {
   const [contactsReady, setContactsReady] = useState(false)
   // Addresses that must not be emailed: unsubscribed, bounced, marked as spam.
   const [suppressed, setSuppressed] = useState<{ email: string; reason: string | null }[]>([])
+  // People put on a list by hand, from the people window on New campaign (v1.67.0).
+  const [adds, setAdds] = useState<CtAdd[]>([])
   // "Email this list" on Contacts hands the list to the Campaigns view.
   const [startList, setStartList] = useState<ContactListKey | null>(null)
   const clearStart = useCallback(() => setStartList(null), [])
@@ -147,11 +149,18 @@ export default function TextingPage() {
     return !!rows
   }, [])
 
+  const loadAdds = useCallback(async () => {
+    const rows = await readAll<CtAdd>('Loading people added by hand', (a, b) => supabase
+      .from('contact_list_adds').select('email, name, list_key').order('id').range(a, b))
+    if (rows) setAdds(rows)
+    return !!rows
+  }, [])
+
   useEffect(() => { if (isEli) loadClients() }, [isEli, loadClients, clientsVersion])
   useEffect(() => {
     if (!isEli) return
     let live = true
-    Promise.all([loadPeople(), loadBookings(), loadSuppressed()]).then(() => { if (live) setContactsReady(true) })
+    Promise.all([loadPeople(), loadBookings(), loadSuppressed(), loadAdds()]).then(() => { if (live) setContactsReady(true) })
     let timer: ReturnType<typeof setTimeout> | null = null
     const later = (fn: () => void) => () => { if (timer) clearTimeout(timer); timer = setTimeout(fn, 1500) }
     const ch1 = supabase.channel('texting-client-contacts')
@@ -163,15 +172,18 @@ export default function TextingPage() {
     const ch3 = supabase.channel('texting-email-suppressions')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'email_suppressions' }, () => { loadSuppressed() })
       .subscribe()
-    return () => { live = false; if (timer) clearTimeout(timer); supabase.removeChannel(ch1); supabase.removeChannel(ch2); supabase.removeChannel(ch3) }
-  }, [isEli, loadPeople, loadBookings, loadSuppressed])
+    const ch4 = supabase.channel('texting-contact-list-adds')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'contact_list_adds' }, () => { loadAdds() })
+      .subscribe()
+    return () => { live = false; if (timer) clearTimeout(timer); supabase.removeChannel(ch1); supabase.removeChannel(ch2); supabase.removeChannel(ch3); supabase.removeChannel(ch4) }
+  }, [isEli, loadPeople, loadBookings, loadSuppressed, loadAdds])
 
   // The day the lists are worked out for. Read on every render, so a tab left
   // open overnight rolls over the next time anything on the page changes.
   const today = getLocalToday()
   const built = useMemo(
-    () => buildContacts({ leads, clients, people, bookings, suppressed, today }),
-    [leads, clients, people, bookings, suppressed, today],
+    () => buildContacts({ leads, clients, people, bookings, suppressed, adds, today }),
+    [leads, clients, people, bookings, suppressed, adds, today],
   )
 
   // Render nothing until the profile resolves, so the page never flashes its
@@ -227,6 +239,7 @@ export default function TextingPage() {
             profile={profile}
             startList={startList}
             onStarted={clearStart}
+            onListsChanged={loadAdds}
           />
         </div>
       )}

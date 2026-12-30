@@ -45,6 +45,7 @@ import { dbResult } from '@/lib/db'
 import { CONTACT_LISTS, Contact, ContactListKey, audienceOf } from '@/lib/contacts'
 import { MAX_HTML_BYTES, UNSUB_TOKEN, firstNameOf, personalize } from '@/lib/campaignEmail'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import { CampaignPeopleWindow } from './CampaignPeopleWindow'
 
 type Campaign = {
   id: string; subject: string; status: string; kind: string | null
@@ -182,7 +183,7 @@ function Thumb({ html, children }: { html: string | undefined; children?: React.
   )
 }
 
-export function CampaignsView({ contacts, monthLabel, today, profile, startList, onStarted }: {
+export function CampaignsView({ contacts, monthLabel, today, profile, startList, onStarted, onListsChanged }: {
   contacts: Contact[]
   /** Last calendar month's name ("December"). */
   monthLabel: string
@@ -192,6 +193,8 @@ export function CampaignsView({ contacts, monthLabel, today, profile, startList,
   /** Set by "Email this list" on Contacts: open the builder with this list. */
   startList: ContactListKey | null
   onStarted: () => void
+  /** A person was added to, or taken off, a list for good: re-read the hand-added rows. */
+  onListsChanged: () => void
 }) {
   const isMobile = useIsMobile()
   const [mode, setMode] = useState<'archive' | 'new'>('archive')
@@ -275,7 +278,8 @@ export function CampaignsView({ contacts, monthLabel, today, profile, startList,
   /** People added by hand, and people taken off by hand, by address. */
   const [added, setAdded] = useState<string[]>([])
   const [removed, setRemoved] = useState<string[]>([])
-  const [find, setFind] = useState('')
+  /** The people window (v1.67.0): scroll, search, add, take off. */
+  const [peopleOpen, setPeopleOpen] = useState(false)
   /** Send now, or hand it to Resend with a time on it. */
   const [later, setLater] = useState(false)
   const [at, setAt] = useState('')
@@ -307,22 +311,7 @@ export function CampaignsView({ contacts, monthLabel, today, profile, startList,
   const audience = useMemo(() => ({ lists, add: added, remove: removed }), [lists, added, removed])
   const who = useMemo(() => audienceOf(contacts, audience), [contacts, audience])
   const counts = { label: who.label, on: who.matched, off: who.blocked, send: who.people.length }
-  const inAudience = useMemo(() => new Set(who.people.map(p => p.email)), [who])
-  const found = useMemo(() => {
-    const q = find.trim().toLowerCase()
-    if (q.length < 2) return []
-    return contacts.filter(c => `${c.name} ${c.company || ''} ${c.email}`.toLowerCase().includes(q)).slice(0, 6)
-  }, [contacts, find])
   const toggleList = (k: ContactListKey) => { setLists(l => (l.includes(k) ? l.filter(x => x !== k) : [...l, k])); setArmed(false) }
-  /** Put one person on, or take them off, whatever the lists say. */
-  const togglePerson = (email: string) => {
-    setArmed(false)
-    if (inAudience.has(email)) {
-      if (added.includes(email)) setAdded(a => a.filter(e => e !== email))
-      else setRemoved(r => [...r, email])
-    } else if (removed.includes(email)) setRemoved(r => r.filter(e => e !== email))
-    else setAdded(a => [...a, email])
-  }
   // A send time: at least ten minutes out, at most 29 days (Resend holds 30).
   const atMs = later && at ? new Date(at).getTime() : NaN
   const whenOk = !later || (Number.isFinite(atMs) && atMs > Date.now() + 10 * 60_000 && atMs < Date.now() + 29 * 86_400_000)
@@ -398,7 +387,7 @@ export function CampaignsView({ contacts, monthLabel, today, profile, startList,
     if (err) { setProblem(err); return }
     // Sent: clear the builder and show the campaign in the archive.
     setDraft(null); setStale(false); setTestTo(null); setSubject(''); setHtmlFile(null); setPictures([]); setFlyerPic(null)
-    setHeadline(''); setLines(GREETING); setBtnLabel(''); setBtnUrl(''); setAdded([]); setRemoved([]); setFind(''); setLater(false); setAt('')
+    setHeadline(''); setLines(GREETING); setBtnLabel(''); setBtnUrl(''); setAdded([]); setRemoved([]); setPeopleOpen(false); setLater(false); setAt('')
     setMode('archive'); setOpenId(id)
   }
 
@@ -493,27 +482,15 @@ export function CampaignsView({ contacts, monthLabel, today, profile, startList,
                 <span style={cell}>{k}</span><span style={{ ...mono, color: 'var(--c-fg)' }}>{v.toLocaleString()}</span>
               </div>
             ))}
-            <input className="c-input c-inset2" style={{ ...field, marginTop: 12, flexShrink: 0 }} value={find} placeholder="Add or take off one person"
-              onChange={e => setFind(e.target.value)} aria-label="Find a person to add or take off" autoComplete="off" spellCheck={false} />
-            {found.map(c => {
-              const on = inAudience.has(c.email)
-              return (
-                <div key={c.email} style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, flexShrink: 0 }}>
-                  <span style={{ ...cell, flex: 1 }} title={c.email}><span style={{ color: 'var(--c-fg)', fontWeight: 600 }}>{c.name}</span> <span style={{ fontSize: 11.5 }}>{c.email}</span></span>
-                  <button type="button" className="c-soft" disabled={c.unsubscribed} onClick={() => togglePerson(c.email)}
-                    style={{ ...softBtn, padding: '6px 11px', fontSize: 10, opacity: c.unsubscribed ? 0.4 : 1, ...(on ? {} : { background: 'var(--c-fg)', color: 'var(--c-bg)' }) }}>
-                    {c.unsubscribed ? 'Left off' : on ? 'Take off' : 'Add'}
-                  </button>
-                </div>
-              )
-            })}
-            {(added.length > 0 || removed.length > 0) && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10, flexShrink: 0 }}>
-                {added.map(e => <button key={`a${e}`} type="button" title="Added by hand. Tap to undo." onClick={() => { setAdded(a => a.filter(x => x !== e)); setArmed(false) }}
-                  style={{ ...pill(false), padding: '5px 10px', fontSize: 11.5, color: 'var(--c-st-booked)' }}>+ {e} ✕</button>)}
-                {removed.map(e => <button key={`r${e}`} type="button" title="Taken off by hand. Tap to undo." onClick={() => { setRemoved(r => r.filter(x => x !== e)); setArmed(false) }}
-                  style={{ ...pill(false), padding: '5px 10px', fontSize: 11.5, color: 'var(--c-st-hot)' }}>− {e} ✕</button>)}
-              </div>
+            <button type="button" className="c-btn" disabled={busy === 'send'} onClick={() => setPeopleOpen(true)}
+              style={{ marginTop: 12, padding: '12px 16px', fontSize: 12, flexShrink: 0 }}>
+              See and edit the {counts.send.toLocaleString()} {counts.send === 1 ? 'person' : 'people'}
+            </button>
+            {peopleOpen && (
+              <CampaignPeopleWindow title={counts.label} contacts={contacts} sending={who.people} lists={lists}
+                added={added} removed={removed}
+                setAdded={fn => { setAdded(fn); setArmed(false) }} setRemoved={fn => { setRemoved(fn); setArmed(false) }}
+                addedBy={profile.display_name} onSaved={onListsChanged} onClose={() => setPeopleOpen(false)} />
             )}
           </div>
 

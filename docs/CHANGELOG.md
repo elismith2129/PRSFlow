@@ -20,6 +20,34 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 ---
 
+## v1.67.0 — The people window on New campaign: see, search, add for this send or for good — Dec 30, 2026
+
+**Why.** Eli, after starting the December nudge to 67 people: "id like to have a window pop up to scroll through and check emails as well as add them, with option to add to segment or just this one time." Rulings: added for good stays on the list from then on, the nudge included ("itll just stay on any segment, dec is no diff"); the window can add an address that is not a contact ("we can add new ones"). Mock `docs/design-refs/campaign-people-options.html`, option A ("A please").
+
+**What.**
+- **New table `contact_list_adds`** (migration `20261230120000_contact_list_adds.sql`): one row = one address on one list by hand. `list_key` is one of the nine list keys, or `contact` for a new address that is on no list by hand. Owner-only select / insert / delete; realtime.
+- **`lib/contacts.ts`**: `buildContacts` takes `adds`. `Contact` gains `addedTo` (lists added to for good) and `handOnly` (known only because it was typed in). Each of `CONTACT_LISTS` now has `rule` (the worked-out rule) and `is` (`rule` OR added by hand). Everything that already called `is` (Contacts counts, `audienceOf`, the send route) picks the hand-adds up with no change. A typed name ranks below every other name source.
+- **`lib/server/campaigns.ts` `loadContacts`** reads the same table, so the server's list still equals the page's.
+- **`components/crm/CampaignPeopleWindow.tsx`** (new): one search box; On this send / Not on this send / New address; each row says why the person is on; Add asks This send only or On <list> for good (one button per picked list); Take off is this send only, except for someone on the list only by a for-good add, where it also offers Off <list> for good. Rendered on `<body>`.
+- **`CampaignsView`**: the small "Add or take off one person" box and its chips are replaced by one button, See and edit the N people.
+- **`app/(main)/texting/page.tsx`**: loads `contact_list_adds`, channel `texting-contact-list-adds`.
+- **`/api/cron/nudge-reminder`** counts with the list's `is`, so for-good adds are in the reminder's number.
+
+**Migrations.** `20261230120000_contact_list_adds.sql`, by hand, BEFORE the push. Read-back 1 / 3 / 1. **Without it every campaign send fails** (the server read of the new table throws) and the Contacts page shows a "Loading people added by hand failed" toast.
+
+**Watch-outs.**
+- **A new address is always saved**, even for "this send only" (as `contact`). From then on it is under Everyone and Never booked. The app has to know an address before the server will mail it.
+- **A for-good add never beats a block.** Unsubscribed, bounced and spam-marked addresses stay off every send and cannot be added.
+- **Taking a hand-only person off their last list keeps a `contact` row**, so the address does not vanish from Contacts.
+- The window shows the first 400 of a long list; search narrows it.
+- Not built: taking someone who is on a list BY RULE off it for good. Unsubscribe and the account itself are the tools for that.
+
+**Checked.** tsc 0, selftest PASS. `buildContacts` / `audienceOf` with hand-adds: 10 sample checks pass (by-hand membership, name ranking, a new address, a bad address ignored, a bounced add still blocked). **The window has NOT been seen in a browser and the SQL has not run.**
+
+**Files.** `supabase/migrations/20261230120000_contact_list_adds.sql`, `lib/contacts.ts`, `lib/server/campaigns.ts`, `components/crm/CampaignPeopleWindow.tsx`, `components/crm/CampaignsView.tsx`, `app/(main)/texting/page.tsx`, `app/api/cron/nudge-reminder/route.ts`, `docs/design-refs/campaign-people-options.html`.
+
+---
+
 ## v1.66.2 — Campaign card picture fills the card and scrolls — Dec 30, 2026
 
 **Why.** Eli, on v1.66.1 live (the email sat small in the middle with a margin either side): "I would like it to fill. so maybe we make the campaign pic scrollable? and show at least 1/2?"

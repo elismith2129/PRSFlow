@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRSFlo — The people on a campaign</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- THE PEOPLE ON A CAMPAIGN (Eli, 2026-12-30).
+     "also id like to be able to preview and search emails within the segments on the build page.
+     for instance i just clicked start dec nudge to 67 people. id like to have a window pop up to
+     scroll through and check emails as well as add them, with option to add to segment or just
+     this one time."
+
+     Today (v1.66.2, components/crm/CampaignsView.tsx, box 1 "Who gets it"): the nine list pills,
+     one big number, three count lines, and a search box "Add or take off one person" that shows a
+     few matches under it. There is no way to see the whole list from here, and the search only
+     finds people already in Contacts.
+
+     Claude asked two things. Eli's rulings (2026-12-30):
+       1. Added "for good" to the December nudge: does the person stay on the nudge every month?
+          "i think as a rule, itll just stay on the any segment, dec is no diff."
+          So: added for good = on that list from now on, whichever list it is.
+       2. Add an address that is not a contact at all? "for the window we can add new ones."
+
+     What this needs underneath (not built): the nine lists are worked out, not stored. "For good"
+     means a small saved table of hand-added people (address, name, which list), which
+     lib/contacts.ts reads as one more source. One SQL box. A brand-new address lives in the same
+     table. "This send only" already exists (the campaign's own added / removed).
+
+     Two layouts of the window drawn. Nothing chosen yet.
+       A. One list. Search on top finds people on the list and people to add, in one place.
+       B. Two sides. Left: who is on this send. Right: find or type someone to add.
+     Claude's lean: A. One box to type in; fewer places to look.
+
+     Claude's calls in both, not ruled:
+       - Each row says WHY the person is on (which list, or "Added by hand").
+       - Take off is for this send only. Taking someone off a list for good is not drawn; that is
+         what Unsubscribe and the account itself are for. Say if you want it.
+       - With two or more lists picked, "for good" asks which list.
+       - Unsubscribed and bounced people show greyed, marked, and cannot be added.
+
+     RULING (Eli, 2026-12-30): "A please". B REJECTED. BUILT as v1.67.0
+     (components/crm/CampaignPeopleWindow.tsx, table contact_list_adds). Differences from the
+     drawing: the for-good question opens above the footer, not inside the list; with several
+     lists picked it shows one "On <list> for good" button per list; someone on the list only
+     by a for-good add gets "Off <list> for good" as well as "This send only" on Take off.
+
+     HOUSE RULE (Eli, 2026-12-28): no explaining sentences in the app. Grey notes on this page are
+     for choosing; they are NOT part of the screen.
+
+     Every name, address and number here is made up except "67" and "December".
+-->
+<style>
+:root{--c-bg:#0b0a09;--c-fg:#f2efe7;--c-wash:rgba(242,239,231,.06);--c-wash2:rgba(242,239,231,.12);--c-chip-ink:#1c2626;
+  --c-st-hot:#ff5a4d;--c-st-warm:#ffa94d;--c-st-booked:#43dfae;--c-st-cold:#7fb2ff;--c-fg-2:rgba(242,239,231,.72);--c-fg-3:rgba(242,239,231,.45);
+  --c-srf:#151412;--c-softsh:0 2px 5px rgba(0,0,0,.25),0 8px 22px rgba(0,0,0,.22)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--c-bg);color:var(--c-fg);font-family:Inter,-apple-system,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;padding:24px 16px 80px;max-width:1180px;margin:0 auto}
+h1{font-family:'Archivo Black',sans-serif;font-size:20px;font-weight:400}
+.lede{font-size:13px;color:var(--c-fg-2);margin:4px 0 6px;max-width:860px}
+.part{margin:40px 0 6px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.part h2{font-family:'Archivo Black',sans-serif;font-size:16px;font-weight:400}
+.pick{font:800 9.5px Inter;letter-spacing:.08em;text-transform:uppercase;background:var(--c-st-cold);color:var(--c-chip-ink);border-radius:99px;padding:4px 10px}
+.why{font-size:12.5px;color:var(--c-fg-2);margin:2px 0 14px;max-width:860px}
+.why b{color:var(--c-fg)}
+.btn{font:800 11px Inter;letter-spacing:.04em;text-transform:uppercase;background:var(--c-fg);color:var(--c-bg);border-radius:99px;padding:9px 16px;white-space:nowrap;display:inline-block}
+.btn.ghost{background:var(--c-wash2);color:var(--c-fg)}
+.btn.sm{padding:6px 12px;font-size:10px}
+.lab{font:400 10px 'Archivo Black',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--c-fg-3)}
+.mono{font:500 12px 'DM Mono',monospace;color:var(--c-fg-2)}
+.inp{background:var(--c-wash2);border-radius:10px;height:42px;padding:0 13px;font-size:14px;color:var(--c-fg-3);display:flex;align-items:center}
+.inp.fill{color:var(--c-fg)}
+.pill{font:700 12.5px Inter;border-radius:99px;padding:7px 12px;background:var(--c-wash2);color:var(--c-fg-2);white-space:nowrap}
+.pill.on{background:var(--c-fg);color:var(--c-bg)}
+.pill small{font:500 11px 'DM Mono',monospace;opacity:.65;margin-left:3px}
+.tag{font:800 9px Inter;letter-spacing:.06em;text-transform:uppercase;border-radius:5px;padding:3px 7px;white-space:nowrap;display:inline-block;background:var(--c-wash2);color:var(--c-fg-2)}
+.tag.hand{background:var(--c-st-cold);color:var(--c-chip-ink)}
+.tag.new{background:var(--c-st-booked);color:var(--c-chip-ink)}
+.tag.off{background:none;box-shadow:inset 0 0 0 1px var(--c-wash2);color:var(--c-fg-3)}
+
+/* box 1 as it would be */
+.box1{background:var(--c-srf);border-radius:14px;box-shadow:var(--c-softsh);padding:18px;width:380px;max-width:100%}
+.box1 .pills{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 18px}
+.big{font-family:'Archivo Black',sans-serif;font-size:46px;letter-spacing:-.03em;line-height:1}
+.kv{display:flex;justify-content:space-between;font-size:13.5px;color:var(--c-fg-2);padding:7px 0}
+.kv b{font:500 13px 'DM Mono',monospace;color:var(--c-fg)}
+
+/* the window */
+.dim{background:rgba(0,0,0,.55);border-radius:14px;padding:26px 16px;display:flex;justify-content:center}
+.win{background:var(--c-srf);border-radius:16px;box-shadow:0 0 0 1px var(--c-wash2),0 24px 60px rgba(0,0,0,.6);width:100%;display:flex;flex-direction:column;overflow:hidden}
+.win.a{max-width:720px;height:600px}
+.win.b{max-width:1040px;height:600px}
+.wtop{display:flex;align-items:center;gap:12px;padding:16px 18px 12px;flex:none}
+.wtop h3{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:17px;flex:1}
+.wtop h3 small{font:500 13px 'DM Mono',monospace;color:var(--c-fg-2);margin-left:8px}
+.x{width:32px;height:32px;border-radius:99px;background:var(--c-wash2);display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--c-fg-2)}
+.wbar{padding:0 18px 12px;flex:none;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wbar .inp{flex:1;min-width:220px}
+.rows{flex:1;min-height:0;overflow:auto}
+.row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) auto auto;gap:12px;align-items:center;height:48px;padding:0 18px}
+.row:nth-child(even){background:var(--c-wash)}
+.row .nm{font:600 14px Inter;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .em{font:500 12.5px 'DM Mono',monospace;color:var(--c-fg-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.gone .nm,.row.gone .em{color:var(--c-fg-3);text-decoration:line-through}
+.sec{padding:9px 18px 6px;position:sticky;top:0;background:var(--c-srf);z-index:1}
+.wfoot{flex:none;display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid var(--c-wash2)}
+.wfoot .mono{flex:1}
+.choose{margin:0 18px 10px;background:var(--c-bg);border-radius:12px;box-shadow:0 0 0 1px var(--c-wash2);padding:12px 14px;flex:none}
+.choose .who{font:600 14px Inter;margin-bottom:9px}
+.choose .who span{font:500 12.5px 'DM Mono',monospace;color:var(--c-fg-2);margin-left:8px}
+.choose .opts{display:flex;gap:8px;flex-wrap:wrap}
+.cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.col{display:flex;flex-direction:column;min-height:0;min-width:0}
+.col+.col{border-left:1px solid var(--c-wash2)}
+.col .row{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto auto;padding:0 14px}
+.col.r .row{grid-template-columns:minmax(0,1fr) auto}
+.col .sec,.col .wbar{padding-left:14px;padding-right:14px}
+.two{display:flex;flex-direction:column;min-width:0}
+@media(max-width:760px){.cols{grid-template-columns:1fr}.col+.col{border-left:0;border-top:1px solid var(--c-wash2)}.win.b{height:auto}.col{height:360px}}
+</style>
+</head>
+<body>
+<h1>The people on a campaign</h1>
+<p class="lede">A window on New campaign to scroll through who is getting the email, search them, take people off, and add people: for this send only, or onto the list for good. It can also add an address that is not in Contacts yet. Grey notes are for choosing and are not part of the screen.</p>
+
+<div class="part"><h2>Where it opens from</h2></div>
+<p class="why"><b>Box 1 on New campaign.</b> One new button under the big number. The small search box that is there today goes away; the window does its job.</p>
+<div class="box1">
+  <div class="lab">1 · Who gets it</div>
+  <div class="pills"><span class="pill">Everyone<small>2,071</small></span><span class="pill">All clients<small>960</small></span><span class="pill">Active clients<small>292</small></span><span class="pill">Lapsed clients<small>668</small></span><span class="pill">Labels<small>177</small></span><span class="pill">COD clients<small>783</small></span><span class="pill">Filming and events<small>114</small></span><span class="pill">Never booked<small>1,111</small></span><span class="pill on">Reached out last month<small>67</small></span></div>
+  <div class="big">69</div>
+  <div class="mono" style="margin:6px 0 12px;font-family:Inter;font-size:14px">people · Reached out last month + 2 added</div>
+  <span class="btn" style="width:100%;text-align:center;padding:12px 16px;font-size:12px">See and edit the 69 people</span>
+  <div style="margin-top:12px"><div class="kv"><span>Picked</span><b>69</b></div><div class="kv"><span>Unsubscribed or bounced</span><b>0</b></div><div class="kv"><span>Will be sent</span><b>69</b></div></div>
+</div>
+
+<!-- ============ A ============ -->
+<div class="part"><h2>A · One list</h2><span class="pick">Claude's lean</span></div>
+<p class="why"><b>One search box does everything.</b> Empty, it shows everyone on this send. Type, and it shows matches on the send first, then people you could add, then the offer to add what you typed as a new address. Drawn here mid-search for "mar", with the for-good question open on one person.</p>
+<div class="dim">
+<div class="win a">
+  <div class="wtop"><h3>December nudge<small>69 people</small></h3><span class="x">✕</span></div>
+  <div class="wbar"><div class="inp fill">mar</div></div>
+  <div class="rows">
+    <div class="sec lab">On this send · 3</div>
+    <div class="row"><span class="nm">Marcus Bell</span><span class="em">marcus@bellsound.co</span><span class="tag">Reached out last month</span><span class="btn ghost sm">Take off</span></div>
+    <div class="row"><span class="nm">Tamara Ruiz</span><span class="em">tamara.ruiz@gmail.com</span><span class="tag">Reached out last month</span><span class="btn ghost sm">Take off</span></div>
+    <div class="row"><span class="nm">Mario D.</span><span class="em">mario@lowendtheory.fm</span><span class="tag hand">Added · this send</span><span class="btn ghost sm">Take off</span></div>
+    <div class="sec lab">Not on this send · 4</div>
+    <div class="row"><span class="nm">Marisol Vega</span><span class="em">marisol@vegamgmt.com</span><span class="tag off">Active client</span><span class="btn sm">Add</span></div>
+  </div>
+  <div class="choose">
+    <div class="who">Add Marisol Vega<span>marisol@vegamgmt.com</span></div>
+    <div class="opts"><span class="btn sm">This send only</span><span class="btn ghost sm">On Reached out last month for good</span></div>
+  </div>
+  <div class="rows" style="flex:none;height:150px">
+    <div class="row"><span class="nm">Omar Haddad</span><span class="em">omar@haddadmusic.com</span><span class="tag off">Never booked</span><span class="btn sm">Add</span></div>
+    <div class="row gone"><span class="nm">Marta Klein</span><span class="em">marta@kleinrecords.de</span><span class="tag off">Unsubscribed</span><span></span></div>
+    <div class="row"><span class="nm">Add a new address</span><span class="em">type the full email, then a name</span><span class="tag new">New</span><span class="btn sm">Add</span></div>
+  </div>
+  <div class="wfoot"><span class="mono">69 will be sent · 2 added · 0 taken off</span><span class="btn">Done</span></div>
+</div>
+</div>
+
+<!-- ============ B ============ -->
+<div class="part"><h2>B · Two sides</h2></div>
+<p class="why"><b>Left is who is getting it; right is where you add.</b> Each side has its own search. Clearer split, more on screen at once; two boxes to type in, and it needs a wide window.</p>
+<div class="dim">
+<div class="win b">
+  <div class="wtop"><h3>December nudge<small>69 people</small></h3><span class="x">✕</span></div>
+  <div class="cols">
+    <div class="col">
+      <div class="wbar" style="padding-top:2px"><div class="inp">Search the 69</div></div>
+      <div class="rows">
+        <div class="row"><span class="nm">Ava Thompson</span><span class="em">ava.t@northlane.io</span><span class="tag">Reached out</span><span class="btn ghost sm">Take off</span></div>
+        <div class="row"><span class="nm">Ben Okafor</span><span class="em">ben@okaforbeats.com</span><span class="tag">Reached out</span><span class="btn ghost sm">Take off</span></div>
+        <div class="row"><span class="nm">Carla Mendes</span><span class="em">carla.mendes@icloud.com</span><span class="tag hand">For good</span><span class="btn ghost sm">Take off</span></div>
+        <div class="row"><span class="nm">Dev Patel</span><span class="em">dev@patelaudio.com</span><span class="tag">Reached out</span><span class="btn ghost sm">Take off</span></div>
+        <div class="row"><span class="nm">Elena Rossi</span><span class="em">elena@rossi.studio</span><span class="tag">Reached out</span><span class="btn ghost sm">Take off</span></div>
+        <div class="row"><span class="nm">Mario D.</span><span class="em">mario@lowendtheory.fm</span><span class="tag hand">This send</span><span class="btn ghost sm">Take off</span></div>
+        <div class="row"><span class="nm">Marcus Bell</span><span class="em">marcus@bellsound.co</span><span class="tag">Reached out</span><span class="btn ghost sm">Take off</span></div>
+        <div class="row"><span class="nm">Nia Brooks</span><span class="em">nia@brooksandco.com</span><span class="tag">Reached out</span><span class="btn ghost sm">Take off</span></div>
+        <div class="row"><span class="nm">Tamara Ruiz</span><span class="em">tamara.ruiz@gmail.com</span><span class="tag">Reached out</span><span class="btn ghost sm">Take off</span></div>
+      </div>
+    </div>
+    <div class="col r">
+      <div class="wbar" style="padding-top:2px"><div class="inp fill">jo@newartist.com</div></div>
+      <div class="sec lab">Add someone</div>
+      <div class="choose" style="margin:0 14px 10px">
+        <div class="who">New address<span>jo@newartist.com</span></div>
+        <div class="inp" style="height:38px;margin-bottom:9px">Name (optional)</div>
+        <div class="opts"><span class="btn sm">This send only</span><span class="btn ghost sm">On the list for good</span></div>
+      </div>
+      <div class="sec lab">Already in Contacts</div>
+      <div class="rows">
+        <div class="row"><div class="two"><span class="nm">Jo Alvarez</span><span class="em">jo.alvarez@sonyatv.com</span></div><span class="btn sm">Add</span></div>
+        <div class="row"><div class="two"><span class="nm">Joel Stein</span><span class="em">joel@steinfilms.com</span></div><span class="btn sm">Add</span></div>
+        <div class="row gone"><div class="two"><span class="nm">Joan Park</span><span class="em">joan.park@yahoo.com</span></div><span class="tag off">Bounced</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="wfoot"><span class="mono">69 will be sent · 2 added · 0 taken off</span><span class="btn">Done</span></div>
+</div>
+</div>
+</body>
+</html>

@@ -10,7 +10,7 @@
 // against the count built here before anything is queued.
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
-import { buildContacts, CtBooking, CtClient, CtLead, CtPerson } from '@/lib/contacts'
+import { buildContacts, CtAdd, CtBooking, CtClient, CtLead, CtPerson } from '@/lib/contacts'
 import { MAIL_FROM_DEFAULT } from '@/lib/sendMail'
 
 export const CAMPAIGN_BUCKET = 'campaign-assets'
@@ -67,7 +67,7 @@ async function readAll<T>(label: string, page: (from: number, to: number) => Pro
 }
 
 export async function loadContacts(db: SupabaseClient) {
-  const [leads, clients, people, bookings, suppressed] = await Promise.all([
+  const [leads, clients, people, bookings, suppressed, adds] = await Promise.all([
     readAll<CtLead>('leads', (a, b) => db.from('leads')
       .select('id, fname, lname, email, status, billing, booking, client_id, tags, email_opt_out, all_star, created_at, session_date')
       .order('id').range(a, b)),
@@ -81,8 +81,12 @@ export async function loadContacts(db: SupabaseClient) {
       .not('client_id', 'is', null).order('id').range(a, b)),
     readAll<{ email: string; reason: string | null }>('email_suppressions', (a, b) => db.from('email_suppressions')
       .select('email, reason').order('email').range(a, b)),
+    // People put on a list by hand (v1.67.0). The page reads the same table, so
+    // the number on the button and the number here still come from one rule.
+    readAll<CtAdd>('contact_list_adds', (a, b) => db.from('contact_list_adds')
+      .select('email, name, list_key').order('id').range(a, b)),
   ])
-  return buildContacts({ leads, clients, people, bookings, suppressed, today: laToday() })
+  return buildContacts({ leads, clients, people, bookings, suppressed, adds, today: laToday() })
 }
 
 /** One call to Resend. Plain fetch, like lib/sendMail. */

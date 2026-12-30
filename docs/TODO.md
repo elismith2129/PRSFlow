@@ -10,7 +10,9 @@ Newest at the top of each group.*
 - [ ] **Look at it in a browser.** Not seen by Claude. The picture fills the top of each card; the scheduled card shows its time and Cancel on the picture; five numbers along the bottom; tap opens the people. The four items in the Dec 30 test batch. *(Dec 30)*
 - [ ] **Eli to rule if wanted:** scheduled chip is dark, the mock drew amber. *(Dec 30)*
 - [x] ~~v1.66.1 picture window~~ Replaced in v1.66.2: fills the width, square window, scrolls.
-- [ ] **Asked Dec 30, not built: a window on New campaign to scroll and search the people in the picked lists, and add people for this send only or to the list for good.** "For good" needs a saved table of hand-added people (SQL). Also the place for adding an address that is not a contact yet. Mock first. *(Dec 30)*
+- [ ] **v1.67.0 people window: run the SQL first, then look at it.** `20261230120000_contact_list_adds.sql` BEFORE the push, read-back 1 / 3 / 1. Not seen in a browser by Claude. The four people-window items in the Dec 30 test batch. *(Dec 30)*
+- [ ] **Eli to rule if wanted:** a new address is saved as a contact even when added for one send; Take off is this send only for people on a list by rule. *(Dec 30)*
+- [ ] **Not built:** a place on the Contacts tab to see everyone added by hand, and add from there. Today it is only reachable from New campaign. *(Dec 30)*
 - [x] ~~Resend plan allowance~~ Eli upgraded to Pro on Dec 29/30: 50,000 a month, no daily cap.
 - [ ] **First real campaign: stage it.** Active clients, then Lapsed, then Never booked, checking Bounced between each. *(Dec 30)*
 
