@@ -20,6 +20,20 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 ---
 
+## v1.66.1 — Campaign cards show most of the email, not its top strip — Dec 30, 2026
+
+**Why.** Eli, after seeing v1.66.0 live: "im ok with the overall size of the card being slightly smaller so that we can see at least 75% of the campaign." v1.66.0 scaled the email to the card's width and showed its top 150px, which on a flyer is only the top of the picture.
+
+**What.** `components/crm/CampaignsView.tsx`, `Thumb` only. The email is now fitted by height: the top 840px of it (`EMAIL_SHOWN`), 600 wide, shrunk into a 240px window (`THUMB_H`) and centred, with the email's own off-white either side. Cards are narrower (280px minimum, was 300) and taller (352px, was 292). The ResizeObserver is gone; the scale is fixed. Number labels are a touch smaller and spread across the card.
+
+**Watch-outs.**
+- **It is a fixed window, not a true fit.** The sandbox stops the page measuring the email. A flyer with a tall picture runs about 1,100px, so 840 shows three quarters or more; an unusually long uploaded email shows less than 75%. Raise `EMAIL_SHOWN` if that happens (the picture gets smaller).
+- The card got narrower but taller. Showing more of the email needs the height.
+
+**Checked.** tsc 0, selftest PASS. A sample tall flyer and a wide one were drawn in headless Chrome at 270 and 340px card widths: the tall one shows the whole picture and the start of the text; the wide one shows the whole email. Not seen on the live page by Claude.
+
+---
+
 ## v1.66.0 — Campaigns tab: a card per campaign, with a picture of the email — Dec 30, 2026
 
 **Why.** Eli, looking at the Campaigns tab: "maybe we work on this screen. the campaigns have a thumbnail or something?" Three layouts mocked (`docs/design-refs/campaign-archive-options.html`): rows with a picture, cards, list and preview. "I like B. but i notice one card has the metrics and the others dont ... i like the metrics at the bottom." Redrawn with numbers on every card: "yup i like it!"

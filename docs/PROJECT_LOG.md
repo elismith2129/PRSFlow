@@ -391,6 +391,8 @@ Then, on the archive: "maybe we work on this screen. the campaigns have a thumbn
 
 **Rejected:** A and C. **Claude's calls, not ruled:** Bounced kept on the card (five numbers, not four); the heading "Campaigns"; the scheduled chip dark instead of the mock's amber, because amber is reserved in the palette; the picture is the stored email scaled down, not a saved image.
 
+**Same day, after the push (v1.66.1).** Eli saw the cards live: "im ok with the overall size of the card being slightly smaller so that we can see at least 75% of the campaign." The first build fitted the email to the card's width, so the picture was only the top strip of the flyer. Now fitted by height (top 840px into a 240px window, centred). Cards came out narrower but taller; told Eli plainly. No mock for this one: a tweak to the approved card, checked with a sample flyer.
+
 **Also this session:** a strategy talk. Stage the first send (Active, then Lapsed, then Never booked) because the domain has sent about a dozen emails this month; one message and one button per email; watch bounces and unsubscribes.
 
 ### December 29, 2026 (afternoon) — The first real campaign send, and what it shook out (v1.65.1)

@@ -9,6 +9,7 @@ Newest at the top of each group.*
 
 - [ ] **Look at it in a browser.** Not seen by Claude. The picture fills the top of each card; the scheduled card shows its time and Cancel on the picture; five numbers along the bottom; tap opens the people. The four items in the Dec 30 test batch. *(Dec 30)*
 - [ ] **Eli to rule if wanted:** scheduled chip is dark, the mock drew amber. *(Dec 30)*
+- [ ] **v1.66.1: does the picture show enough?** It is a fixed window (top 840px of the email), not a true fit. If a long uploaded email shows too little, raise `EMAIL_SHOWN`. *(Dec 30)*
 - [x] ~~Resend plan allowance~~ Eli upgraded to Pro on Dec 29/30: 50,000 a month, no daily cap.
 - [ ] **First real campaign: stage it.** Active clients, then Lapsed, then Never booked, checking Bounced between each. *(Dec 30)*
 

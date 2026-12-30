@@ -133,28 +133,25 @@ async function shrinkPicture(file: File): Promise<File> {
   }
 }
 
-/** The stored email, drawn small: the top of it, 600px wide, scaled to the card.
- *  sandbox="" as in the builder preview: nothing in it can run or be clicked.
- *  Mock: docs/design-refs/campaign-archive-options.html, option B (Eli, Dec 30). */
-const THUMB_H = 150
+/** The stored email, drawn small. sandbox="" as in the builder preview: nothing
+ *  in it can run or be clicked.
+ *  Eli, Dec 30, after seeing v1.66.0 (which showed only the top strip): "im ok
+ *  with the overall size of the card being slightly smaller so that we can see
+ *  at least 75% of the campaign." So the email is fitted by HEIGHT, not width:
+ *  the top EMAIL_SHOWN px of it, 600 wide, shrunk to THUMB_H and centred. A
+ *  flyer with a tall picture runs about 1,100px, so 840 is three quarters of
+ *  it or more; a shorter email shows whole. The page cannot measure the email
+ *  (the sandbox forbids it), so this is a fixed window, not a fit.
+ *  Mock: docs/design-refs/campaign-archive-options.html, option B. */
+const THUMB_H = 240
+const EMAIL_SHOWN = 840
 function Thumb({ html, children }: { html: string | undefined; children?: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [w, setW] = useState(0)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const measure = () => setW(el.clientWidth)
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-  const scale = w > 0 ? w / 600 : 0
   return (
-    <div ref={ref} style={{ height: THUMB_H, flexShrink: 0, position: 'relative', overflow: 'hidden', background: html ? '#f3f1ec' : 'var(--c-wash)' }}>
-      {html && scale > 0 && (
+    <div style={{ height: THUMB_H, flexShrink: 0, position: 'relative', overflow: 'hidden', background: html ? '#f3f1ec' : 'var(--c-wash)' }}>
+      {html && (
         <iframe title="" aria-hidden tabIndex={-1} sandbox="" srcDoc={html} scrolling="no" loading="lazy"
-          style={{ width: 600, height: Math.ceil(THUMB_H / scale), border: 0, display: 'block', transform: `scale(${scale})`, transformOrigin: '0 0', pointerEvents: 'none' }} />
+          style={{ position: 'absolute', top: 0, left: '50%', marginLeft: -300, width: 600, height: EMAIL_SHOWN, border: 0,
+            transform: `scale(${THUMB_H / EMAIL_SHOWN})`, transformOrigin: '50% 0', pointerEvents: 'none' }} />
       )}
       {children}
     </div>
@@ -611,7 +608,7 @@ export function CampaignsView({ contacts, monthLabel, today, profile, startList,
 
       {!open ? (
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '6px 16px 16px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0,1fr)' : 'repeat(auto-fill, minmax(300px, 1fr))', gap: 14, alignContent: 'start' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0,1fr)' : 'repeat(auto-fill, minmax(280px, 1fr))', gap: 14, alignContent: 'start' }}>
             {shown.map(c => {
               const s = stats[c.id]
               const base = s ? (s.delivered || s.sent) : 0
@@ -623,14 +620,14 @@ export function CampaignsView({ contacts, monthLabel, today, profile, startList,
               const count = s ? s.total : c.recipient_count
               const num = (label: string, v: string, color?: string) => (
                 <div style={{ minWidth: 0 }}>
-                  <span style={{ ...head, fontSize: 9, display: 'block' }}>{label}</span>
+                  <span style={{ ...head, fontSize: 8.5, letterSpacing: '0.06em', display: 'block' }}>{label}</span>
                   <span style={{ ...big, fontSize: 16, color: v === '0' || v === '0%' || v === '–' || v === '—' ? 'var(--c-fg-3)' : color ?? 'var(--c-fg)' }}>{v}</span>
                 </div>
               )
               const onDark: React.CSSProperties = { background: '#1b1a17', color: '#ffffff' }
               return (
                 <div key={c.id} role="button" tabIndex={0} onClick={() => s && setOpenId(c.id)} onKeyDown={e => { if (e.key === 'Enter' && s) setOpenId(c.id) }}
-                  style={{ height: 292, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 12, background: 'var(--c-srf)', cursor: s ? 'pointer' : 'default',
+                  style={{ height: 352, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 12, background: 'var(--c-srf)', cursor: s ? 'pointer' : 'default',
                     boxShadow: waiting ? '0 0 0 2px var(--c-fg)' : '0 0 0 1px var(--c-wash2)', opacity: gone ? 0.6 : 1 }}>
                   <Thumb html={htmlBy[c.id]}>
                     <div style={{ position: 'absolute', left: 10, right: 10, bottom: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -664,7 +661,7 @@ export function CampaignsView({ contacts, monthLabel, today, profile, startList,
                     <span style={{ ...cell, fontSize: 12 }}>
                       {waiting ? '' : `${day(c.scheduled_for || c.sent_at)} · `}{c.list_label || (s ? '—' : 'Old plain-text send')} · {count.toLocaleString()} {count === 1 ? 'person' : 'people'}
                     </span>
-                    <div style={{ marginTop: 'auto', paddingTop: 9, borderTop: '1px solid var(--c-wash)', display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0,1fr))', gap: 4 }}>
+                    <div style={{ marginTop: 'auto', paddingTop: 9, borderTop: '1px solid var(--c-wash)', display: 'flex', justifyContent: 'space-between', gap: 6 }}>
                       {num('Delivered', counted ? s.delivered.toLocaleString() : '–')}
                       {num('Opened', counted ? pct(s.opened, base) : '–')}
                       {num('Clicked', counted ? pct(s.clicked, base) : '–', 'var(--c-st-booked)')}
