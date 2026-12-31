@@ -57,19 +57,19 @@ export const TEST_BATCHES: TestBatch[] = [
   {
     id: 'dec-30-2026-phone-work-order',
     title: 'The work order on a phone',
-    version: 'v1.70.0',
+    version: 'v1.70.1',
     date: 'Dec 30, 2026',
     intro: "Eli checks these on his phone, signed in as himself. One check at the end needs a runner's phone.",
     items: [
       {
         id: 'v1700-form', area: 'Work order', device: 'phone',
-        what: 'A phone work order has the full form at the top',
-        how: "Open any work order on the phone. At the top: the row of session statuses, the session type, the client box, Invoice # and PO #, food budget, booking notes. Nothing runs off the side of the screen.",
+        what: 'An existing work order on a phone is unchanged at the top',
+        how: "Open an existing work order on the phone. The title is Work Order and its number. The top is the read-only Session Info card, the way it was last week. Rentals and Session notes are further down.",
       },
       {
         id: 'v1700-add', area: 'Work order', device: 'phone',
         what: 'A booking added from the phone can be filled in and saved',
-        how: "Calendar, Day list, + Add on a room. In the form: pick a client, set Tentative, set the times on the day card. Save. The booking is on the calendar with that client and status.",
+        how: "Calendar, Day list, + Add on a room. The title reads New booking. Then, in order: session statuses, the client box, session type, booking notes. No Invoice or PO, food budget, Rentals or Session notes. Pick a client: the title becomes their name. Set Tentative and the times on the day card. Save. The booking is on the calendar with that client and status.",
       },
       {
         id: 'v1700-cancel', area: 'Work order', device: 'phone',

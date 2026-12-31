@@ -20,6 +20,29 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 ---
 
+## v1.70.1 — The phone ADD form only; existing phone work orders go back to the read-only top — Dec 30, 2026
+
+**Why.** Three messages from Eli after v1.70.0. "can we reorder the top of the WO so it matches the desktop? thinking client name should be top. then its status, and then client section and then the rest. and lets remove invoice, po, food budget, rentals and session notes." Then, when Claude applied that to every phone work order: "ah i just meant to change the input form for adding not the phone WO all together." Then, when Claude kept v1.70.0's editable form on existing ones: "ah i guess i dont want to change anything other than this input form."
+
+**What.** `components/calendar/WorkOrderPopup.tsx`.
+- **`phoneAdd = officePhone && isDraft()`**: a booking being added from a phone and not saved yet. It is the ONLY case that gets the editable top on a phone.
+- **Adding (phoneAdd):** the sheet's title is the client name, filling in as the client is picked ("New booking" until then), WO number on the small line. Order: session status → client panel → session type → booking notes. Hidden: Invoice # / PO #, food budget, Rentals, Session notes.
+- **Every other phone work order: as before Dec 30.** The read-only Session Info card on top; the editable session top hidden. **This takes back the main change of v1.70.0**, which was live for about half an hour.
+- **Kept from v1.70.0, for every phone work order:** the day card's status buttons on their own line (the spill), and the cover over the strip above the sheet.
+
+**Migrations.** None.
+
+**Watch-outs.**
+- **The add form lasts until the first save.** `isDraft()` reads a ref (`savedOnceRef`); the layout flips to the read-only top on the render the save causes.
+- **Hidden, not removed.** The pieces hidden while adding stay mounted (`display: none`), so the first save writes whatever they held (normally nothing).
+- **`officePhone` still exists** but only feeds `phoneAdd` and a few style branches that cannot be reached unless adding. Do not read it as "the office sees the form on a phone".
+- **To change a client or status on an existing booking from a phone is not possible again,** as before today. Only a computer, or the add.
+- Runners are untouched. Blocks (Tour / Tech / Open Hours) keep their own top.
+
+**Files.** `components/calendar/WorkOrderPopup.tsx` · `lib/testBatches.ts` · `public/sop.html`
+
+---
+
 ## v1.70.0 — The office gets the full work order form on a phone; the status spill and the strip above the sheet — Dec 30, 2026
 
 **Why.** Eli, with a phone screenshot of a booking just added from the phone (WO-1795): "the add to calendar function we created for phone. its not really useful. we need to be able to have the full create form i think. even tho we probably wont be doing this all from a phone, it should just mirror. also look at the WO layout there are some bugs that exist on all WOs on phone the status spills."

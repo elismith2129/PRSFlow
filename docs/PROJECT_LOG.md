@@ -381,6 +381,22 @@ See the "Security hardening" Decisions Log subsection for what shipped. Original
 
 ## 4. Session Notes
 
+### December 30, 2026 — Only the phone ADD form; the rest goes back (v1.70.1)
+
+Straight after v1.70.0 Eli: "can we reorder the top of the WO so it matches the desktop? thinking client name should be top. then its status, and then client section and then the rest. and lets remove invoice, po, food budget, rentals and session notes."
+
+**Claude over-reached twice.**
+1. Read "the WO" as every phone work order and hid those sections on all of them. Eli: "ah i just meant to change the input form for adding not the phone WO all together."
+2. Scoped the short form to the add, but kept v1.70.0's editable form on existing phone work orders and asked. Eli: "ah i guess i dont want to change anything other than this input form."
+
+**Where it landed:** the add from a phone gets the short editable form in his order. Every existing work order on a phone is exactly what it was before today (read-only Session Info card). The two bug fixes he asked for (status spill, the strip) stay on all of them.
+
+**The lesson is v1.70.0 itself.** "we need to be able to have the full create form" was about the add; Claude changed every phone work order to deliver it, pushed it, and had to take it back. His notes are about the thing in front of him. Change that thing; ask before widening.
+
+**Claude's calls, not ruled:** the client name is the sheet's title ("New booking" until picked); hidden pieces stay mounted.
+
+**Not seen on a phone.**
+
 ### December 30, 2026 — The phone gets the real work order form (v1.70.0)
 
 Third build of the sitting. Eli sent a phone screenshot of WO-1795, a booking he had just added from the phone: "the add to calendar function we created for phone. its not really useful. we need to be able to have the full create form i think. even tho we probably wont be doing this all from a phone, it should just mirror. also look at the WO layout there are some bugs that exist on all WOs on phone the status spills."

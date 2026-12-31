@@ -680,12 +680,23 @@ const PETTY_STEPS=[
 // to whoever built it, it doesn't belong here.
 const VERSIONS=[
   {
-    ver:'v1.70.0', date:'Dec 30, 2026',
-    headline:'The full work order form on a phone.',
-    desc:'On a phone the office can now set the client, status and session type, the same as on a computer.',
+    ver:'v1.70.1', date:'Dec 30, 2026',
+    headline:'Adding a booking from a phone has a proper form.',
+    desc:'When you add a booking on a phone you can now pick the client and set the status before saving.',
     changes:[
-      'A work order opened on a phone now has the session status, session type, client, Invoice and PO, food budget and booking notes. Before, a phone could only read them.',
-      'Adding a booking from the phone calendar now lets you fill all of it in before saving.',
+      'Adding on a phone: the client name is the title, then the session status, the client, the session type and booking notes.',
+      'Invoice and PO, food budget, Rentals and Session notes are left off while adding.',
+      'Existing work orders on a phone look the way they did before: the summary at the top, read only.',
+      'Runners see no change.',
+    ],
+    affects:'Owners, managers and billing, on a phone.',
+    dev:[],
+  },
+  {
+    ver:'v1.70.0', date:'Dec 30, 2026',
+    headline:'Two fixes to the work order on a phone.',
+    desc:'The day status buttons fit, and nothing shows above the work order. (An editable form on every phone work order was tried here and taken back in v1.70.1.)',
+    changes:[
       'The Confirmed, Tentative and Cancelled buttons on each day no longer run off the edge of the card.',
       'The slice of the calendar that showed above a work order on a phone is gone.',
       'Runners see no change.',

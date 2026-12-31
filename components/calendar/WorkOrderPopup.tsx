@@ -5320,6 +5320,17 @@ export function WorkOrderPopup({
   // mounted, only hidden, so showing them changes nothing about what saves.
   // Runner mode is untouched: the locked top IS the runner UI.
   const officePhone = isMobile && !runner
+  // THE ADD FORM (v1.70.1). A booking being added from a phone and not saved
+  // yet gets a shorter form in Eli's order: client name on top, status, the
+  // client, then the rest, with Invoice / PO, food budget, Rentals and Session
+  // notes left off. ONLY the add: "i just meant to change the input form for
+  // adding not the phone WO all together" (Eli, 2026-12-30, after Claude had
+  // applied it to every phone work order). Once saved, or for any existing
+  // work order, the phone is what it was before Dec 30: the read-only Session
+  // Info card. "i guess i dont want to change anything other than this input
+  // form" (Eli, same day) — which takes back v1.70.0's editable top on every
+  // phone work order. The editable top shows for phoneAdd and nothing else.
+  const phoneAdd = officePhone && isDraft()
 
   // Column members carry an explicit flex `order` so that when the two column
   // wrappers collapse to `display: contents` (mobile / block), the children fall
@@ -5451,11 +5462,19 @@ export function WorkOrderPopup({
           <div style={{ background: 'var(--c-bg)', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12, position: 'sticky', top: 0, zIndex: 10, flexShrink: 0 }}>
             <button onClick={() => handleCancel()} disabled={saving} aria-label="Close" className="c-control c-raised" style={{ width: 34, height: 34, borderRadius: 99, background: 'var(--c-bg)', color: 'var(--c-fg)', cursor: saving ? 'default' : 'pointer', fontSize: 15, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>←</button>
             <div style={{ minWidth: 0 }}>
-              <div className="c-arch" style={{ fontSize: 16 }}>
-                Work Order{wo.wo_number ? ` · ${wo.wo_number}` : ''}
+              {/* THE CLIENT IS THE TITLE while ADDING on a phone (v1.70.1, Eli
+                  2026-12-30: "thinking client name should be top"). It fills
+                  in as the client is picked; the WO number drops to the small
+                  line. Every other phone work order keeps "Work Order · WO-x". */}
+              <div className="c-arch" style={{ fontSize: 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {phoneAdd
+                  ? (wo.client || booking.client_name || 'New booking')
+                  : <>Work Order{wo.wo_number ? ` · ${wo.wo_number}` : ''}</>}
               </div>
               <div className="c-sub" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {(booking.client_name || wo.client || '—')} · {longDate(booking.start_date || wo.session_date || '')}
+                {phoneAdd
+                  ? <>{wo.wo_number || 'Work order'} · {longDate(booking.start_date || wo.session_date || '')}</>
+                  : <>{(booking.client_name || wo.client || '—')} · {longDate(booking.start_date || wo.session_date || '')}</>}
               </div>
             </div>
             {/* WO history (Eli, 2026-09-01) — same gate as desktop. */}
@@ -6043,10 +6062,11 @@ export function WorkOrderPopup({
           // bins do the scrolling (Eli, 2026-08-18: "so much scrolling now").
           : { padding: wide ? '10px 22px 18px' : '24px 28px', display: 'flex', flexDirection: 'column', gap: wide ? 14 : 24, flex: 1, minHeight: 0, overflowY: 'auto' }}>
 
-          {/* SESSION INFO — the RUNNER's top, read-only. The office on a phone
-              gets the editable session top below instead (officePhone,
-              v1.70.0); showing both would say everything twice. */}
-          {isMobile && !officePhone && (() => {
+          {/* SESSION INFO — every phone's top, read-only (mirrors the Runner WO
+              card). The one exception is a booking being ADDED from a phone
+              (phoneAdd, v1.70.1), which gets the editable session top below
+              instead; showing both would say everything twice. */}
+          {isMobile && !phoneAdd && (() => {
             const contactPhone = booking.phone || wo.phone
             const sessionRows: [string, any][] = [
               [wo.payment_status === 'Billing' ? 'Label / A&R' : 'Client',
@@ -6219,10 +6239,10 @@ export function WorkOrderPopup({
           {/* SESSION-LEVEL TOP — status bar + session type + billing + client panel.
               No per-day schedule here (studios / dates / times / rates / engineers
               live ONLY in the Studio Time table — see docs/WO-SPEC.md §3). Hidden on
-              the runner's phone; the read-only SESSION INFO card above replaces
-              it there. The office on a phone sees it, in a card like every
-              other phone section. */}
-          <div style={isMobile && !officePhone ? { display: 'none' } : { order: ORD.sessionTop, display: 'flex', flexDirection: 'column', gap: wide ? 12 : 16, minWidth: 0, ...(officePhone ? mCard : {}) }}>
+              a phone; the read-only SESSION INFO card above replaces it there.
+              Except while ADDING from a phone (phoneAdd): then it shows, in a
+              card like every other phone section. */}
+          <div style={isMobile && !phoneAdd ? { display: 'none' } : { order: ORD.sessionTop, display: 'flex', flexDirection: 'column', gap: wide ? 12 : 16, minWidth: 0, ...(phoneAdd ? mCard : {}) }}>
 
             {/* Status — ONE housing (§8). This was six separate raised pills; the
                 selected one now presses IN and fills with its own status colour,
@@ -6242,7 +6262,7 @@ export function WorkOrderPopup({
                 status you cannot see is the status nobody sets. `c-seg-status`
                 (globals.css) fits them at every width by tightening padding and
                 tracking; the horizontal scroll is deliberately gone. */}
-            <div className={`c-seg c-seg-status${wide ? ' c-seg-tiny' : ''}`} style={{ order: wide ? 1 : undefined, alignSelf: 'stretch', whiteSpace: 'nowrap' }}>
+            <div className={`c-seg c-seg-status${wide ? ' c-seg-tiny' : ''}`} style={{ order: wide || (officePhone && !isBlock) ? 1 : undefined, alignSelf: 'stretch', whiteSpace: 'nowrap' }}>
               {/* MIXED (2026-09-19): when day cards disagree with the session,
                   the bar stops claiming one status. Tapping any status here is
                   "all days" — it writes session_status AND clears every day's
@@ -6269,7 +6289,7 @@ export function WorkOrderPopup({
               })}
             </div>
             {mixedSummary && (
-              <div style={{ order: wide ? 1 : undefined, fontSize: 10.5, fontFamily: 'Inter', color: 'var(--c-fg-3)', marginTop: -4 }}>
+              <div style={{ order: wide || (officePhone && !isBlock) ? 1 : undefined, fontSize: 10.5, fontFamily: 'Inter', color: 'var(--c-fg-3)', marginTop: -4 }}>
                 {Object.entries(mixedSummary).map(([k, n]) => `${n} ${k}`).join(' · ')} — set a day on its card, or tap a status above to set every day.
               </div>
             )}
@@ -6322,20 +6342,28 @@ export function WorkOrderPopup({
                between the client card and the Invoice row. Everything inside
                becomes a direct flex child of the session top, so one `order`
                scale covers all five. */
-            <div style={wide
+            /* THE PHONE'S ORDER (v1.70.1), on the same `order` scale desktop
+               uses, so both wrappers dissolve on a phone too.
+               · Any phone work order: desktop's order. status 1 → session
+                 type 2 → client 3 → Invoice / PO 4 → food budget 5 → notes 6.
+               · ADDING (phoneAdd), Eli 2026-12-30: "client name should be
+                 top. then its status, and then client section and then the
+                 rest. and lets remove invoice, po, food budget, rentals and
+                 session notes." The client name is the sheet's title; then
+                 status 1 → client 2 → session type 3 → booking notes 6.
+                 Invoice / PO and food budget are hidden, not removed: they
+                 stay mounted so the first save never blanks them. */
+            <div style={wide || officePhone
               ? { display: 'contents' }
-              : officePhone
-                // A phone has no room for two columns: one stack, same order.
-                ? { display: 'flex', flexDirection: 'column', gap: 18, minWidth: 0 }
-                : { display: 'grid', gridTemplateColumns: '0.85fr 1fr', gap: 20, alignItems: 'stretch' }}>
+              : { display: 'grid', gridTemplateColumns: '0.85fr 1fr', gap: 20, alignItems: 'stretch' }}>
 
               {/* Left — session type + meta + notes. NO container of its own:
                   the wells carve into the sheet directly. It used to be a
                   c-bg box sitting inside the sheet, which put a surface between
                   panel and control for no reason (§8: panel → control, nothing
                   between). */}
-              <div style={wide ? { display: 'contents' } : { display: 'flex', flexDirection: 'column', gap: 18 }}>
-                <div style={{ order: wide ? 2 : 4 }}>
+              <div style={wide || officePhone ? { display: 'contents' } : { display: 'flex', flexDirection: 'column', gap: 18 }}>
+                <div style={{ order: wide ? 2 : phoneAdd ? 3 : officePhone ? 2 : 4 }}>
                   <div style={{ ...metaLabel, marginBottom: 8 }}>Session Type</div>
                   {/* ONE housing (§8) — was three loose pills. Tiny on wide,
                       same reason as the status seg above. */}
@@ -6363,7 +6391,8 @@ export function WorkOrderPopup({
                     thing the row is for. */}
                 <div style={wide
                   ? { order: 4, display: 'grid', gridTemplateColumns: '1fr 1.35fr', gap: 8, alignItems: 'center', background: 'var(--c-wash)', borderRadius: 12, padding: '10px 12px' }
-                  : { display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                  : phoneAdd ? { display: 'none' }
+                  : { order: officePhone ? 4 : undefined, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                   {/* MOCK VALUES, NOT HOUSE COMPONENTS (2026-08-18). These were
                       three loose wells with inline `Inv #` / `PO #` / `Food $`
                       prefixes. The mock stacks a small-caps label ABOVE each
@@ -6434,7 +6463,8 @@ export function WorkOrderPopup({
                     actually set. */}
                 <div style={wide
                   ? { order: 5, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }
-                  : { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  : phoneAdd ? { display: 'none' }
+                  : { order: officePhone ? 5 : undefined, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <button
                     type="button"
                     disabled={readOnly}
@@ -6492,6 +6522,7 @@ export function WorkOrderPopup({
                     full 190px, which is where it is actually typed into. */}
                 <div data-no-print="" style={wide
                   ? { order: 6, display: 'flex', flexDirection: 'column', background: 'var(--c-wash2)', borderRadius: 12, padding: '9px 12px' }
+                  : officePhone ? { order: 6, display: 'flex', flexDirection: 'column' }
                   : { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
                   <div style={{ ...metaLabel, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
                     Booking Notes
@@ -6522,7 +6553,7 @@ export function WorkOrderPopup({
                   for COD), the artist well sized to its content, and A&R beside
                   Admin with ellipsizing emails and icon actions. Same component,
                   same state, same saves — only its arrangement differs. */}
-              <div ref={clientPanelRef} style={wide ? { order: 3, minWidth: 0, display: 'flex', flexDirection: 'column' } : { minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+              <div ref={clientPanelRef} style={wide ? { order: 3, minWidth: 0, display: 'flex', flexDirection: 'column' } : { order: phoneAdd ? 2 : officePhone ? 3 : undefined, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <ClientPanel value={clientValue} onChange={handleClientChange} readOnly={readOnly} layout={wide ? 'wide' : 'stack'} leadSearch={canPullLead} onLeadPick={handleLeadPick} />
               </div>
             </div>
@@ -6537,7 +6568,7 @@ export function WorkOrderPopup({
           {/* SESSION NOTES — the whole session, in the client's terms. Plain: no
               orange tag, no wash2 tint. It is the one of the three notes boxes
               that is NOT internal, and it has to look unlike the other two. */}
-          <div style={{ order: ORD.sessionNotes, display: 'flex', flexDirection: 'column', gap: 16, ...(isMobile ? mCard : {}) }}>
+          <div style={{ order: ORD.sessionNotes, display: 'flex', flexDirection: 'column', gap: 16, ...(isMobile ? mCard : {}), ...(phoneAdd ? { display: 'none' } : {}) }}>
             <div>
               <SectionHeader carved title="Session Notes" />
               <textarea value={wo.session_notes} onChange={e => { setDirtyFields(prev => new Set(prev).add('session_notes')); setWo(w => w ? { ...w, session_notes: e.target.value } : w) }}
@@ -8367,7 +8398,7 @@ export function WorkOrderPopup({
               a two-day session with twenty rentals is not squeezed by the days
               above it. Its own fade + "↓ N more" pill, on the same rule: shown
               only while rows remain below. */}
-          <div style={isMobile ? { order: ORD.rentals, ...mCard } : { order: ORD.rentals, minWidth: 0 }}>
+          <div style={phoneAdd ? { display: 'none' } : isMobile ? { order: ORD.rentals, ...mCard } : { order: ORD.rentals, minWidth: 0 }}>
             <SectionHeader carved title="Rentals" />
             <div style={{ overflowX: isMobile ? 'auto' : 'hidden', overflowY: 'hidden', WebkitOverflowScrolling: 'touch', position: 'relative' }}>
               {/* QTY SITS BESIDE RATE (Eli, 2026-10-02): the line reads as the
