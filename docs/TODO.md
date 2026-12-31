@@ -5,6 +5,14 @@ says what's still owed. Add when something is parked, strike when it ships
 (move it to the CHANGELOG), and date every line so stale items are obvious.
 Newest at the top of each group.*
 
+## Work order on the phone (Dec 30, v1.70.0)
+
+- [ ] **Look at it on a phone.** Not seen by Claude. Send a screenshot of the top of a work order: status row, session type, client panel, Invoice / PO, food budget, notes. Anything cramped or spilling gets a second pass. *(Dec 30)*
+- [ ] **Eli to rule:** the office no longer has the read-only summary card (client, artist, date, time, studio, billing) at the top of a phone work order. Bring it back above the form, or leave it gone. Runners still have it. *(Dec 30)*
+- [ ] **Rentals on a phone** is wider than the screen and scrolls sideways; its fourth column is cut off in the Dec 30 screenshot. Not touched. Say if it should stack. *(Dec 30)*
+- [ ] **The strip above the phone sheet** is blank when the page is scrolled. Could be reclaimed (sheet to the very top) if the phone bar is hidden while a work order is open. *(Dec 30)*
+- [ ] **Manager SOP** phone pictures of the work order are now out of date. Next SOP pass. *(Dec 30)*
+
 ## Billing search by payment (Dec 30, v1.69.0)
 
 - [ ] **Look at it in a browser.** Not seen by Claude. Search a card's last four, a memo and an amount; the chip after the client name should say which payment matched and should not push the row taller. *(Dec 30)*

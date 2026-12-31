@@ -5310,6 +5310,16 @@ export function WorkOrderPopup({
   // numbers column to put beside anything. Mobile and runner keep the original
   // stack — see the `order` values below, which are what preserve it.
   const wide = !isMobile && !isBlock
+  // THE OFFICE ON A PHONE GETS THE REAL FORM (v1.70.0, Eli 2026-12-30: "its not
+  // really useful. we need to be able to have the full create form i think.
+  // even tho we probably wont be doing this all from a phone, it should just
+  // mirror"). Until now every phone got the runner's top: a read-only Session
+  // Info card, with status, session type, client, Invoice / PO, food budget and
+  // booking notes hidden (display: none), so a booking added from the phone
+  // (v1.62.0) could not be given a client or a status. Those fields were always
+  // mounted, only hidden, so showing them changes nothing about what saves.
+  // Runner mode is untouched: the locked top IS the runner UI.
+  const officePhone = isMobile && !runner
 
   // Column members carry an explicit flex `order` so that when the two column
   // wrappers collapse to `display: contents` (mobile / block), the children fall
@@ -5381,6 +5391,16 @@ export function WorkOrderPopup({
         : { position: 'fixed', top: 0, left: 176, right: 0, bottom: 0, zIndex: 10010, background: 'rgba(0,0,0,0.55)', overflowY: 'auto' }}
       onClick={inline || isMobile ? undefined : e => { if (e.target === e.currentTarget) handleCloseButton() }}
     >
+      {/* THE STRIP ABOVE THE SHEET (v1.70.0, Eli's phone screenshot 2026-12-30).
+          The sheet starts 52px down to clear the phone bar. But when the page
+          underneath is scrolled, the bar is not there, and that strip showed a
+          slice of the page instead: half of "Back to Dashboard" and half of the
+          calendar's search box, above every work order. This paints the strip
+          the sheet's own colour. It sits inside this layer (z 10010), so the
+          real bar (z 99999) still shows on top of it whenever it is there. */}
+      {isMobile && !runner && !inline && (
+        <div aria-hidden="true" style={{ position: 'fixed', top: 0, left: 0, right: 0, height: 52, background: 'var(--c-bg)' }} />
+      )}
       {isMobile && (
         <style>{`
           [data-wo-portal] input:not([type="checkbox"]):not([type="radio"]), [data-wo-portal] select, [data-wo-portal] textarea { min-height: 44px; }
@@ -6023,10 +6043,10 @@ export function WorkOrderPopup({
           // bins do the scrolling (Eli, 2026-08-18: "so much scrolling now").
           : { padding: wide ? '10px 22px 18px' : '24px 28px', display: 'flex', flexDirection: 'column', gap: wide ? 14 : 24, flex: 1, minHeight: 0, overflowY: 'auto' }}>
 
-          {/* SESSION INFO — mobile only, read-only (mirrors the Runner WO card).
-              The editable booking-form fields live in the META section below,
-              which is hidden on mobile. */}
-          {isMobile && (() => {
+          {/* SESSION INFO — the RUNNER's top, read-only. The office on a phone
+              gets the editable session top below instead (officePhone,
+              v1.70.0); showing both would say everything twice. */}
+          {isMobile && !officePhone && (() => {
             const contactPhone = booking.phone || wo.phone
             const sessionRows: [string, any][] = [
               [wo.payment_status === 'Billing' ? 'Label / A&R' : 'Client',
@@ -6199,8 +6219,10 @@ export function WorkOrderPopup({
           {/* SESSION-LEVEL TOP — status bar + session type + billing + client panel.
               No per-day schedule here (studios / dates / times / rates / engineers
               live ONLY in the Studio Time table — see docs/WO-SPEC.md §3). Hidden on
-              mobile; the read-only SESSION INFO card above replaces it there. */}
-          <div style={isMobile ? { display: 'none' } : { order: ORD.sessionTop, display: 'flex', flexDirection: 'column', gap: wide ? 12 : 16, minWidth: 0 }}>
+              the runner's phone; the read-only SESSION INFO card above replaces
+              it there. The office on a phone sees it, in a card like every
+              other phone section. */}
+          <div style={isMobile && !officePhone ? { display: 'none' } : { order: ORD.sessionTop, display: 'flex', flexDirection: 'column', gap: wide ? 12 : 16, minWidth: 0, ...(officePhone ? mCard : {}) }}>
 
             {/* Status — ONE housing (§8). This was six separate raised pills; the
                 selected one now presses IN and fills with its own status colour,
@@ -6302,7 +6324,10 @@ export function WorkOrderPopup({
                scale covers all five. */
             <div style={wide
               ? { display: 'contents' }
-              : { display: 'grid', gridTemplateColumns: '0.85fr 1fr', gap: 20, alignItems: 'stretch' }}>
+              : officePhone
+                // A phone has no room for two columns: one stack, same order.
+                ? { display: 'flex', flexDirection: 'column', gap: 18, minWidth: 0 }
+                : { display: 'grid', gridTemplateColumns: '0.85fr 1fr', gap: 20, alignItems: 'stretch' }}>
 
               {/* Left — session type + meta + notes. NO container of its own:
                   the wells carve into the sheet directly. It used to be a
@@ -6487,7 +6512,7 @@ export function WorkOrderPopup({
                     disabled={readOnly}
                     onChange={e => { setDirtyFields(prev => new Set(prev).add('booking_notes')); setWo(w => w ? { ...w, booking_notes: e.target.value } : w) }}
                     placeholder="Ops notes about the booking — arrival, payment, past experience… never on the invoice."
-                    style={wide ? { minHeight: 62, background: 'transparent', boxShadow: 'none', padding: 0 } : { flex: 1, minHeight: 190 }}
+                    style={wide ? { minHeight: 62, background: 'transparent', boxShadow: 'none', padding: 0 } : officePhone ? { minHeight: 96 } : { flex: 1, minHeight: 190 }}
                   />
                 </div>
               </div>
@@ -8176,8 +8201,6 @@ export function WorkOrderPopup({
                             {renderDateChip(g.date, cardLocked, 'card')}
                             {dayStateTag(g.rows, g.date, true)}
                           </span>
-                          {dayReviewPill(g.date, true)}
-                          {dayStatusPill(g.date, true)}
                           {/* The signpost (Eli, 2026-08-16): the whole card
                               opens the sheet, but nothing SAID so. Not a
                               separate handler — it rides the card's tap. */}
@@ -8187,6 +8210,20 @@ export function WorkOrderPopup({
                             </span>
                           )}
                         </div>
+                        {/* STATUS AND REVIEW GET THEIR OWN LINE (v1.70.0, Eli's
+                            phone screenshot 2026-12-30: "the status spills").
+                            They sat on the room's line, none of the four
+                            things there could shrink, and on a phone the row
+                            was wider than the card: Cancelled ran off the edge
+                            and Edit was pushed out of sight. Same fix the list
+                            view got on Sep 18 (its own line). Office only;
+                            both are null for a runner, so no empty line. */}
+                        {(dayStatusPill(g.date, true) || dayReviewPill(g.date, true)) && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 7, minWidth: 0 }}>
+                            {dayStatusPill(g.date, true)}
+                            {dayReviewPill(g.date, true)}
+                          </div>
+                        )}
                         {/* Not .c-tnum — that class is text-align: right (it's
                             for money columns) and it shoved the times to the
                             card's right edge. */}

@@ -55,6 +55,50 @@ export type TestBatch = {
 
 export const TEST_BATCHES: TestBatch[] = [
   {
+    id: 'dec-30-2026-phone-work-order',
+    title: 'The work order on a phone',
+    version: 'v1.70.0',
+    date: 'Dec 30, 2026',
+    intro: "Eli checks these on his phone, signed in as himself. One check at the end needs a runner's phone.",
+    items: [
+      {
+        id: 'v1700-form', area: 'Work order', device: 'phone',
+        what: 'A phone work order has the full form at the top',
+        how: "Open any work order on the phone. At the top: the row of session statuses, the session type, the client box, Invoice # and PO #, food budget, booking notes. Nothing runs off the side of the screen.",
+      },
+      {
+        id: 'v1700-add', area: 'Work order', device: 'phone',
+        what: 'A booking added from the phone can be filled in and saved',
+        how: "Calendar, Day list, + Add on a room. In the form: pick a client, set Tentative, set the times on the day card. Save. The booking is on the calendar with that client and status.",
+      },
+      {
+        id: 'v1700-cancel', area: 'Work order', device: 'phone',
+        what: 'Cancel on a new phone booking leaves nothing behind',
+        how: "+ Add on a room, then Cancel without saving. No hold appears on the calendar.",
+      },
+      {
+        id: 'v1700-status', area: 'Work order', device: 'phone',
+        what: 'The day status buttons stay inside the card',
+        how: "On a work order, look at a day card in Studio Time. The room and Edit are on the first line. Confirmed, Tentative, Cancelled and Review are on the line under it, all inside the card.",
+      },
+      {
+        id: 'v1700-strip', area: 'Work order', device: 'phone',
+        what: 'Nothing from the page shows above the work order',
+        how: "On the calendar, scroll down a little, then open a work order. Above the Work Order title there is no cut-off search box or Back button.",
+      },
+      {
+        id: 'v1700-desktop', area: 'Work order', device: 'desktop',
+        what: 'The computer work order is unchanged',
+        how: "Open the same work order on a computer. It looks the way it did yesterday. In the card view of Studio Time, the status buttons sit on their own line under the room.",
+      },
+      {
+        id: 'v1700-runner', area: 'Runner work order', device: 'phone',
+        what: 'A runner still sees the locked Session Info card',
+        how: "On a runner's phone, open tonight's work order. The top is the read-only Session Info card, as before. No client box to edit.",
+      },
+    ],
+  },
+  {
     id: 'dec-30-2026-billing-payment-search',
     title: 'Billing search by payment',
     version: 'v1.69.0',

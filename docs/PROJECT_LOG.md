@@ -381,6 +381,22 @@ See the "Security hardening" Decisions Log subsection for what shipped. Original
 
 ## 4. Session Notes
 
+### December 30, 2026 — The phone gets the real work order form (v1.70.0)
+
+Third build of the sitting. Eli sent a phone screenshot of WO-1795, a booking he had just added from the phone: "the add to calendar function we created for phone. its not really useful. we need to be able to have the full create form i think. even tho we probably wont be doing this all from a phone, it should just mirror. also look at the WO layout there are some bugs that exist on all WOs on phone the status spills."
+
+**What the read found.** The phone add (Dec 21) opens the same work order desktop does. But every phone, office included, was given the runner's top: a read-only Session Info card, with the whole editable session top hidden. So the booking could be added and then not given a client, a status or a type. That is the "not useful".
+
+**Built, no mock** (he asked for a mirror of what exists, and the fields were already there, hidden): the office on a phone now gets the desktop's session top in one column; the read-only card is the runner's only.
+
+**Two bugs from the screenshot:**
+- **Status spill.** The day card's header was one no-wrap line of room, Review ✓, the three-way status and Edit. Wider than a phone. Status and Review now have their own line.
+- **A strip of the page above every phone work order** (half of "Back to Dashboard", half of the calendar's search). The sheet starts 52px down for the phone bar; scrolled, the bar is not there. Covered.
+
+**Claude's calls, not ruled:** removing the read-only summary card for the office on a phone (told Eli; easy to bring back above the form); a blank cover on the strip rather than moving the sheet up (the bar is above modals on purpose, so a sheet at the very top would be painted over whenever the bar is there); leaving the Rentals table's sideways scroll alone.
+
+**Not seen on a phone.** Typecheck and selftest only. Said so.
+
 ### December 30, 2026 — Billing search reads the payments (v1.69.0)
 
 Same sitting as the Staff tab. Eli brought a dev note from Lori: "it could be helpful to search by Zelle number/card memo digits all from the payment memos or money amounts on app like in QB."

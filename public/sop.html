@@ -680,6 +680,20 @@ const PETTY_STEPS=[
 // to whoever built it, it doesn't belong here.
 const VERSIONS=[
   {
+    ver:'v1.70.0', date:'Dec 30, 2026',
+    headline:'The full work order form on a phone.',
+    desc:'On a phone the office can now set the client, status and session type, the same as on a computer.',
+    changes:[
+      'A work order opened on a phone now has the session status, session type, client, Invoice and PO, food budget and booking notes. Before, a phone could only read them.',
+      'Adding a booking from the phone calendar now lets you fill all of it in before saving.',
+      'The Confirmed, Tentative and Cancelled buttons on each day no longer run off the edge of the card.',
+      'The slice of the calendar that showed above a work order on a phone is gone.',
+      'Runners see no change.',
+    ],
+    affects:'Owners, managers and billing, on a phone.',
+    dev:[],
+  },
+  {
     ver:'v1.69.0', date:'Dec 30, 2026',
     headline:'Billing search finds a payment by its memo, card digits or amount.',
     desc:'Type a Zelle number, the last four of a card, or a dollar amount into the billing search.',

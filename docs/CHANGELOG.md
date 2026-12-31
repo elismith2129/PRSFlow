@@ -20,6 +20,30 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 ---
 
+## v1.70.0 — The office gets the full work order form on a phone; the status spill and the strip above the sheet — Dec 30, 2026
+
+**Why.** Eli, with a phone screenshot of a booking just added from the phone (WO-1795): "the add to calendar function we created for phone. its not really useful. we need to be able to have the full create form i think. even tho we probably wont be doing this all from a phone, it should just mirror. also look at the WO layout there are some bugs that exist on all WOs on phone the status spills."
+
+**What.** All in `components/calendar/WorkOrderPopup.tsx`.
+- **`officePhone = isMobile && !runner`.** On a phone the office now sees the session top that desktop has: session status, session type, the client panel (with lead search), Invoice # / PO #, food budget, booking notes. It was mounted but `display: none` on every phone; the phone showed the runner's read-only Session Info card instead. That card is now runner-only. The two-column grid inside the top is one column on a phone; the booking-notes box is shorter there.
+- **Day card header (card view):** Confirmed / Tentative / Cancelled and Review ✓ moved off the room's line onto their own line under it.
+- **A 52px cover above the phone sheet** so the page underneath never shows through.
+
+**Migrations.** None.
+
+**Watch-outs.**
+- **Why the add was "not useful":** v1.62.0 added + Add on the phone, but the form it opened had no client, no status and no session type to fill in. The add itself was fine.
+- **The office lost the read-only summary card on a phone** (client, artist, engineer, date, time, studio, billing in one glance). Desktop never had it; "it should just mirror." Date, time and room are on the day cards; client is in the client panel. If owners who only look at the phone miss the glance view, it can come back above the form.
+- **Nothing about saving changed.** The fields were always mounted, so validation, dirty tracking and the save payload are what they were.
+- **The status spill was a no-wrap row of four things that cannot shrink** (room, Review ✓, the three-way status, Edit). On a 390px phone it was wider than the card; Cancelled ran off the edge and Edit was pushed out of view. Do not put the status back on that line.
+- **The strip:** the sheet starts at `top: 52` to clear the phone bar (z 99999, above modals on purpose). With the page scrolled the bar is not at the top, so the strip showed page content. The cover is inside the sheet's layer, so the real bar still wins when present. When the bar is absent the strip is blank, not reclaimed.
+- **Not seen on a phone.** The session top's narrow layout was built for a narrow desktop window, not 390px. Expect a second pass on spacing.
+- **Still on the phone and not touched:** the Rentals table is wider than the screen and scrolls sideways (its fourth column is cut in Eli's screenshot).
+
+**Files.** `components/calendar/WorkOrderPopup.tsx` · `lib/testBatches.ts` · `public/sop.html`
+
+---
+
 ## v1.69.0 — Billing search finds a payment by its memo, card digits or amount — Dec 30, 2026
 
 **Why.** Lori's note, passed on by Eli: "it could be helpful to search by Zelle number/card memo digits all from the payment memos or money amounts on app like in QB."
