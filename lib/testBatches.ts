@@ -55,6 +55,70 @@ export type TestBatch = {
 
 export const TEST_BATCHES: TestBatch[] = [
   {
+    id: 'dec-30-2026-staff-logins',
+    title: 'Staff logins: add, freeze, remove',
+    version: 'v1.68.0',
+    date: 'Dec 30, 2026',
+    intro: "Eli checks these on Hiring, Staff tab. Use a made-up person so nobody real is touched. Have a phone ready for the PIN checks.",
+    items: [
+      {
+        id: 'v1680-tab', area: 'Staff',
+        what: 'Hiring has a Staff tab with everyone on it',
+        how: "Open Hiring. The title reads Hiring and Staff. Click Staff. Everyone with a login is listed, owners first. Four boxes sit above the list.",
+      },
+      {
+        id: 'v1680-add', area: 'Staff',
+        what: 'Adding a person shows their PIN once',
+        how: "Click + Add person. Type Test Person, an email nobody uses, leave Runner. Click Add and get a PIN. A window shows six digits. Write them down. Click Done. Test Person is in the list, tagged Active.",
+      },
+      {
+        id: 'v1680-signin', area: 'Staff', device: 'phone',
+        what: 'The new PIN signs in',
+        how: "On a phone, open the app signed out. Type Test Person's PIN. The runner hub opens.",
+      },
+      {
+        id: 'v1680-freeze', area: 'Staff',
+        what: 'Freeze switches the PIN off',
+        how: "On the computer, open Test Person. Click Freeze, then Freeze again to confirm. The tag reads Frozen. On the phone, reload: it goes back to the PIN pad. Type the PIN: it is refused.",
+      },
+      {
+        id: 'v1680-unfreeze', area: 'Staff',
+        what: 'Unfreeze gives the same PIN back',
+        how: "Open Test Person. Click Unfreeze and confirm. On the phone, type the same PIN. It signs in.",
+      },
+      {
+        id: 'v1680-newpin', area: 'Staff',
+        what: 'New PIN replaces the old one',
+        how: "Open Test Person. Click New PIN and confirm. A new six digits show. On the phone, sign out and try the OLD PIN: refused. Try the new one: it signs in.",
+      },
+      {
+        id: 'v1680-remove', area: 'Staff',
+        what: 'Remove access takes them off the list and kills the PIN',
+        how: "Open Test Person. Click Remove access, then confirm. They leave the list. Click Former: they are there, tagged Removed. On the phone, reload, then try the PIN: refused.",
+      },
+      {
+        id: 'v1680-restore', area: 'Staff',
+        what: 'Restore brings a former person back with a new PIN',
+        how: "In Former, open Test Person. Click Restore access and confirm. A new PIN shows. They are back under Staff. Remove them again when you are done.",
+      },
+      {
+        id: 'v1680-self', area: 'Staff',
+        what: 'You cannot freeze or remove yourself',
+        how: "Open your own row. There is a New PIN button and nothing to freeze or remove. Do not press New PIN unless you want a new one.",
+      },
+      {
+        id: 'v1680-numbers', area: 'Staff',
+        what: 'The numbers look right for someone you know',
+        how: "Pick a runner who worked this week. Last opened should be recent and WOs should not be a dash. Click the box Not opened in 7+ days: the list narrows to people who have not opened the app in a week.",
+      },
+      {
+        id: 'v1680-manager', area: 'Staff',
+        what: 'A manager does not see Staff',
+        how: "Ask Fernando to open Hiring. It looks the way it always has, with no Staff tab.",
+      },
+    ],
+  },
+  {
     id: 'dec-30-2026-campaign-cards',
     title: 'Campaigns as cards, and the people window',
     version: 'v1.67.0',

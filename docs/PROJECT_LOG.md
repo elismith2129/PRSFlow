@@ -381,6 +381,32 @@ See the "Security hardening" Decisions Log subsection for what shipped. Original
 
 ## 4. Session Notes
 
+### December 30, 2026 — Staff logins move into the app (v1.68.0)
+
+Elise Burcham left. Eli: "need to remove Elise from the app shes left the company. id like to be able to do this in the app. a list of active employees and the ability to remove access, terminate access etc. maybe there are some analytics we could have here?"
+
+**What the read found.** No way to remove anyone in the app. And `verify_staff_pin` never checked `deleted_at`, so marking a profile deleted did not stop its PIN; every earlier removal worked only because the PIN row was deleted by hand too.
+
+**Elise first.** A SQL box in the chat that refuses to run unless it finds exactly one active runner named Elise (so it cannot touch Elie or Eli): PIN row deleted, profile marked, sessions deleted, auth banned. Not confirmed run when this was written.
+
+**Then:** "yeah lets go ahead and build everything we need to add and remove, change pins, freeze etc. and would be good to see those analytics on this same page."
+
+**Built without a mock,** on that go-ahead. This breaks the mock-first habit; said so to Eli. The look copies the campaign people window so nothing is new.
+
+**Claude's calls, not ruled:**
+- **A Staff tab on Hiring, not a page** ("im trying not to make more pages", Oct 5).
+- **Owner only.** Asked whether Fernando should be able to remove access; no answer, so the safer one. One line to change (`requireOwner` in the route, `isOwner` in the page).
+- **Freeze keeps the PIN, remove deletes it.** Freeze is a pause (suspension, leave); the same PIN comes back. Restore after a removal always deals a new one.
+- **PINs are dealt at random, not typed.** Same as the script: a chosen PIN is a guessable PIN, and two people must never share one.
+- **Roles can be changed here; names cannot.** `lib/tasks.ts` and the WO count both match on display name.
+- **Cannot act on yourself; cannot remove the last owner.**
+- **The numbers are only what is really recorded per person:** last opened, last sign-in, nights of WOs submitted in 30 days, memos unread. Told Eli what is NOT there and why: sign-in counts (not logged), failed PIN tries (kept by device), missed duties (kept by studio; openers, closers and floats share them, his own Oct 5 ruling).
+- **`get_my_role()` left alone.** See the CHANGELOG watch-out.
+
+**Rejected:** a sign-in log table (new table for a number nobody asked for yet); hashing PINs in Node with bcryptjs (dev dependency, and the `$2b$` trap); editing names; a new rail item.
+
+**Not run.** Typecheck and selftest only. Nothing here has touched live data or a browser.
+
 ### December 30, 2026 — The Campaigns tab becomes a wall of cards (v1.66.0)
 
 Eli upgraded Resend to Pro (no daily cap; Free was 100 a day shared with the app's own alerts and memos), pushed v1.65.1, and tested a scheduled send. The Schedule button was grey because the test had not been sent yet; the test goes at once, only the real send follows the schedule.

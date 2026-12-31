@@ -20,6 +20,34 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 ---
 
+## v1.68.0 — Hiring › Staff: add, remove, freeze, new PIN, from the app — Dec 30, 2026
+
+**Why.** Elise left. Eli: "need to remove Elise from the app shes left the company. id like to be able to do this in the app. a list of active employees and the ability to remove access, terminate access etc. maybe there are some analytics we could have here?" Then: "build everything we need to add and remove, change pins, freeze etc. and would be good to see those analytics on this same page." Until now a login was made with `scripts/set-pins.mjs` in a terminal and removed by hand in SQL.
+
+**What.**
+- **`/hiring` has two tabs in the title for an owner: Hiring | Staff** (the Daily Ops pattern, `?tab=staff`). A manager sees the page exactly as before. The old page body is now `HiringCases`; the default export is the tab wrapper.
+- **`components/hiring/StaffView.tsx`** (new): four tiles (Active logins, Frozen, Not opened in 7+ days, Memos unread; the last three filter the list), search, Staff / Former switch, + Add person, and one row per person with role, last opened, WOs submitted in 30 days, memos unread and a login tag (Active / Frozen / No PIN / Removed). A row opens the person: role, the facts, New PIN, Freeze / Unfreeze, Remove access, or Restore access for a former person. Every act asks once. A PIN is shown once in its own window.
+- **`app/api/staff/route.ts`** (new): one POST, `{ action }` = list, add, new_pin, freeze, unfreeze, remove, restore, set_role. Owner only (`requireOwner`). Refuses acting on yourself (except your own New PIN) and refuses to remove, freeze or re-role the last owner.
+- **`lib/server/staffAccess.ts`** (new): what each act does to `user_profiles`, `staff_pins` and the auth account; `loadStaff` builds the list and the numbers in one read.
+- **`hooks/useUserProfile.ts`**: a removed or frozen person is signed out on the next page load.
+- **`UserProfile.frozen_at`** added to the type.
+
+**Migrations.** `20261230130000_staff_access.sql`, by hand, BEFORE the push. Read-back 1 / 2 / 0. Adds `user_profiles.frozen_at`; replaces `verify_staff_pin` (same return columns) so a removed or frozen person's PIN is refused; adds `set_staff_pin(profile, pin, password)`, service role only. **Without it:** the Staff tab fails to load (the list reads `frozen_at`), and nothing else changes.
+
+**Watch-outs.**
+- **`verify_staff_pin` never looked at `deleted_at` before this.** A soft-deleted profile with its `staff_pins` row left behind could still sign in. Kovan (Oct 29) and Elise (Dec 30, by SQL) had the row deleted, so neither was exposed; anyone soft-deleted another way was.
+- **Remove = `deleted_at` + PIN row deleted + auth banned and its password scrambled. Freeze = `frozen_at` + auth banned, PIN row kept.** Restore always deals a new PIN; unfreeze gives the old one back.
+- **A session open at the moment of removal lives until its token runs out (up to an hour).** The ban stops a new one; the hook closes the page on its next load. `get_my_role()` was NOT changed, so RLS still answers that token until it expires. Tightening it (`and deleted_at is null and frozen_at is null`) would close that hour; left alone because the live definition could not be read from here and a mistake in it locks everyone out.
+- **PINs are hashed in Postgres** (`crypt(pin, gen_salt('bf', 8))`), not with bcryptjs: bcryptjs is a dev dependency and its `$2b$` hashes are the ones `crypt()` no-matched on Aug 20. `set_staff_pin` returns false when someone else holds the PIN and the route deals another.
+- **WOs · 30 days matches `studio_time_rows.submitted_by_name` to the person's display name.** Rename someone and their earlier nights stop counting. Office "submitted for the runner" rows are not counted.
+- **Display names are not editable here** on purpose: `lib/tasks.ts` matches on `Sam`, and the count above matches on names.
+- **`scripts/set-pins.mjs` still works** and still hashes with bcryptjs (`$2a$` forced). Bare, it still rotates everyone.
+- **Nothing records who removed or froze whom.** Only the dates on the profile.
+
+**Files.** `app/(main)/hiring/page.tsx` · `components/hiring/StaffView.tsx` · `app/api/staff/route.ts` · `lib/server/staffAccess.ts` · `hooks/useUserProfile.ts` · `lib/supabase.ts` · `supabase/migrations/20261230130000_staff_access.sql` · `lib/testBatches.ts` · `public/sop.html`
+
+---
+
 ## v1.67.0 — The people window on New campaign: see, search, add for this send or for good — Dec 30, 2026
 
 **Why.** Eli, after starting the December nudge to 67 people: "id like to have a window pop up to scroll through and check emails as well as add them, with option to add to segment or just this one time." Rulings: added for good stays on the list from then on, the nudge included ("itll just stay on any segment, dec is no diff"); the window can add an address that is not a contact ("we can add new ones"). Mock `docs/design-refs/campaign-people-options.html`, option A ("A please").

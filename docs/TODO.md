@@ -5,12 +5,23 @@ says what's still owed. Add when something is parked, strike when it ships
 (move it to the CHANGELOG), and date every line so stale items are obvious.
 Newest at the top of each group.*
 
+## Staff logins in the app (Dec 30, v1.68.0)
+
+- [ ] **Run the staff SQL** (`20261230130000_staff_access.sql`) before the push. Read-back 1 / 2 / 0. *(Dec 30)*
+- [ ] **Elise:** if the Dec 30 SQL box was not run, remove her from Hiring › Staff instead. Either way she should end up under Former. *(Dec 30)*
+- [ ] **Look at it in a browser.** Not seen by Claude, and built without a mock. The Dec 30 Staff test batch. First: add a test person, sign in with the PIN on a phone, freeze, try the PIN, unfreeze, remove. *(Dec 30)*
+- [ ] **Eli to rule:** can Fernando remove access and deal PINs, or owners only (today: owners only). *(Dec 30)*
+- [ ] **Eli to rule:** close the one-hour gap. A person removed while signed in keeps a working token for up to an hour (their page closes on its next load). Tightening `get_my_role()` ends it at once; needs the live definition read first. *(Dec 30)*
+- [ ] **Not built:** a record of who removed or froze whom; a sign-in log (counts per person); removing from a Separation case in one click; editing a name or email. Say if wanted. *(Dec 30)*
+- [ ] **Billing/manager SOPs** do not mention Staff (owner only). Add to the owner notes at the next SOP pass. *(Dec 30)*
+
 ## Campaign cards (Dec 30, v1.66.0)
 
 - [ ] **Look at it in a browser.** Not seen by Claude. The picture fills the top of each card; the scheduled card shows its time and Cancel on the picture; five numbers along the bottom; tap opens the people. The four items in the Dec 30 test batch. *(Dec 30)*
 - [ ] **Eli to rule if wanted:** scheduled chip is dark, the mock drew amber. *(Dec 30)*
 - [x] ~~v1.66.1 picture window~~ Replaced in v1.66.2: fills the width, square window, scrolls.
 - [ ] **v1.67.0 people window: run the SQL first, then look at it.** `20261230120000_contact_list_adds.sql` BEFORE the push, read-back 1 / 3 / 1. Not seen in a browser by Claude. The four people-window items in the Dec 30 test batch. *(Dec 30)*
+- [ ] **Take off for good, for anyone.** Eli, Dec 30: "so we cant remove people either?" Today only a hand-added person can be taken off a list for good. Offered: Off <list> for good (a stored removal that beats the rule) and Never email this person (a block, like an unsubscribe). Eli: "well come back." Needs a small SQL change to `contact_list_adds` (or a sister table). *(Dec 30)*
 - [ ] **Eli to rule if wanted:** a new address is saved as a contact even when added for one send; Take off is this send only for people on a list by rule. *(Dec 30)*
 - [ ] **Not built:** a place on the Contacts tab to see everyone added by hand, and add from there. Today it is only reachable from New campaign. *(Dec 30)*
 - [x] ~~Resend plan allowance~~ Eli upgraded to Pro on Dec 29/30: 50,000 a month, no daily cap.

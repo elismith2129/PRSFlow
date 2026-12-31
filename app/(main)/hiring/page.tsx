@@ -32,6 +32,8 @@ import { useUserProfile } from '@/hooks/useUserProfile'
 import { dbResult } from '@/lib/db'
 import { getLocalToday } from '@/lib/time'
 import { SectionHeader } from '@/components/ui/SectionHeader'
+import { useIsMobile } from '@/hooks/useIsMobile'
+import { StaffView } from '@/components/hiring/StaffView'
 import {
   ANCHOR_LABEL, KIND_LABEL, SEPARATION_LABEL, finalPayDue, resolveChecklist,
   type HrCaseKind, type SeparationType,
@@ -84,7 +86,37 @@ const hint: React.CSSProperties = { ...muted, fontSize: 10.5, marginTop: 4 }
 
 type Step = 1 | 2 | 3 | 4
 
+// ── The page: two tabs in the title, the Daily Ops way (v1.68.0, 2026-12-30) ──
+// Hiring is the cases below, unchanged. Staff is who has a login and the
+// switch for each one (components/hiring/StaffView.tsx). Staff is OWNER ONLY,
+// so a manager sees this page exactly as before, with no title row. A tab and
+// not a page: "im trying not to make more pages" (Eli, Oct 5).
 export default function HiringPage() {
+  const { profile, loading } = useUserProfile()
+  const isMobile = useIsMobile()
+  const isOwner = profile?.role === 'owner'
+  const [tab, setTab] = useState<'hiring' | 'staff'>('hiring')
+  useEffect(() => {
+    try { if (new URLSearchParams(window.location.search).get('tab') === 'staff') setTab('staff') } catch {}
+  }, [])
+  function pickTab(t: 'hiring' | 'staff') {
+    setTab(t)
+    try { window.history.replaceState(null, '', t === 'staff' ? '/hiring?tab=staff' : '/hiring') } catch {}
+  }
+  if (loading) return null
+  if (!isOwner) return <HiringCases />
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="c-btitle" style={{ fontSize: isMobile ? 20 : 26, padding: '2px 4px 0' }}>
+        <button className={`c-arch${tab === 'hiring' ? ' c-on' : ''}`} onClick={() => pickTab('hiring')} aria-current={tab === 'hiring' ? 'page' : undefined}>Hiring</button>
+        <button className={`c-arch${tab === 'staff' ? ' c-on' : ''}`} onClick={() => pickTab('staff')} aria-current={tab === 'staff' ? 'page' : undefined}>Staff</button>
+      </div>
+      {tab === 'staff' ? <StaffView /> : <HiringCases />}
+    </div>
+  )
+}
+
+function HiringCases() {
   const { profile } = useUserProfile()
   const [cases, setCases] = useState<HrCase[]>([])
   const [items, setItems] = useState<HrCaseItem[]>([])

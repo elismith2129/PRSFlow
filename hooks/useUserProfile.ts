@@ -29,8 +29,18 @@ export function useUserProfile(): { profile: UserProfile | null; loading: boolea
         .select('*')
         .eq('email', email)
         .limit(1)
+      // Removed or frozen (Hiring › Staff, v1.68.0): sign them out here. The
+      // server already refuses their PIN and blocks a new session, but a
+      // session that was open at that moment lives until its token runs out
+      // (up to an hour). This closes it on the next page load.
+      const row = data && data.length > 0 ? (data[0] as UserProfile) : null
+      if (row && (row.deleted_at || row.frozen_at)) {
+        await supabase.auth.signOut()
+        if (typeof window !== 'undefined') window.location.href = '/login'
+        return
+      }
       if (active) {
-        setProfile(data && data.length > 0 ? (data[0] as UserProfile) : null)
+        setProfile(row)
         setLoading(false)
       }
     }

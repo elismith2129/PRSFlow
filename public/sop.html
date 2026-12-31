@@ -680,6 +680,20 @@ const PETTY_STEPS=[
 // to whoever built it, it doesn't belong here.
 const VERSIONS=[
   {
+    ver:'v1.68.0', date:'Dec 30, 2026',
+    headline:'Add and remove staff logins from the app.',
+    desc:'Hiring has a Staff tab with everyone who has a login.',
+    changes:[
+      'Hiring, Staff tab: one row per person with their role, when they last opened the app, work orders submitted in 30 days and memos unread.',
+      'Add person makes the login and shows their PIN once.',
+      'Open a person to give them a new PIN, freeze them, or remove their access.',
+      'Freeze switches the PIN off and keeps it. Unfreeze gives the same PIN back.',
+      'Remove access deletes the PIN and signs them out. Their history stays. They move to Former, where Restore access brings them back with a new PIN.',
+    ],
+    affects:'Eli and the other owners.',
+    dev:[],
+  },
+  {
     ver:'v1.67.0', date:'Dec 30, 2026',
     headline:'See, search and add the people on a campaign before you send.',
     desc:'New campaign has a button that opens the full list of who is getting the email.',

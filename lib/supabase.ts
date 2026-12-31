@@ -450,6 +450,8 @@ export interface UserProfile {
   created_at: string
   updated_at: string | null
   deleted_at: string | null
+  /** set = login frozen (v1.68.0): PIN refused but kept; Hiring › Staff */
+  frozen_at?: string | null
   sop_acknowledged?: boolean
   /** job title on the roster (hr_positions.title); set by a hiring case */
   position_title?: string | null
