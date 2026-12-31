@@ -380,6 +380,13 @@ export interface PaymentRow {
   // 3% card surcharge slice of `amount` (COD + Credit/Debit only; migration
   // 20260826160000). Null/0 = no fee (non-card, billing WO, or waived).
   fee_amount: number | null
+  /** Free text typed on the payment line: a Zelle confirmation, a check
+   *  number. Listed here Dec 30, 2026; the column and the box are older, and
+   *  this type leaving them out is what made a read of it say "there is no
+   *  memo field". The billing hub search reads it (v1.69.0). */
+  memo?: string | null
+  /** Credit / debit card only: the card's last four digits. Never more. */
+  last_four?: string | null
   recorded_at: string
 }
 

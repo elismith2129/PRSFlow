@@ -20,6 +20,29 @@ Four docs, four questions. Keeping them separate is the point — a single docum
 
 ---
 
+## v1.69.0 — Billing search finds a payment by its memo, card digits or amount — Dec 30, 2026
+
+**Why.** Lori's note, passed on by Eli: "it could be helpful to search by Zelle number/card memo digits all from the payment memos or money amounts on app like in QB."
+
+**What.**
+- **`lib/billing.ts`**: the hub's `payment_rows` read now also takes `payment_type, memo, last_four`. `InvoiceRow.payments` carries them (search only; totals still come from `computeWoTotals`). `searchRows` also matches a payment's memo, last four or amount, and the invoice's own total. New `paymentHit` / `paymentHitLabel`.
+- **`app/(main)/billing/page.tsx`**: a searched row that matched on a payment shows why, right after the client name: `Zelle $1,250.00 · memo 8842`.
+- **`PaymentRow` type** now lists `memo` and `last_four`.
+
+**Migrations.** None. Both columns and both boxes already existed.
+
+**Watch-outs.**
+- **The `PaymentRow` type was out of date** and left `memo` / `last_four` out. Claude read it, told Eli there was no memo field and proposed a new column; Eli: "we have ref memo box tho right?" He was right. The work order screen has its own local row type. Read the screen, not only the shared type.
+- **Amount matching:** `$1,250`, `1250` and `1250.00` are one search. No cents typed = whole dollars (1250 finds 1250.00 and 1250.50). Cents typed = to the cent. A payment's amount is what was taken, card fee included, which is what a bank line shows.
+- **A number also still matches WO, invoice and PO numbers,** so a short number returns a mixed list. The chip says which rows matched on a payment.
+- **Only as good as what was typed.** Old payments with an empty memo are findable by amount only.
+- **The hub loads every payment's memo now.** One more text column on a read that was already made; no new request.
+- **Billing invoices paid by Mark paid have no payment rows,** so nothing here finds those by cheque number. Only COD and typed payments.
+
+**Files.** `lib/billing.ts` · `app/(main)/billing/page.tsx` · `lib/supabase.ts` · `lib/testBatches.ts` · `public/sop.html`
+
+---
+
 ## v1.68.0 — Hiring › Staff: add, remove, freeze, new PIN, from the app — Dec 30, 2026
 
 **Why.** Elise left. Eli: "need to remove Elise from the app shes left the company. id like to be able to do this in the app. a list of active employees and the ability to remove access, terminate access etc. maybe there are some analytics we could have here?" Then: "build everything we need to add and remove, change pins, freeze etc. and would be good to see those analytics on this same page." Until now a login was made with `scripts/set-pins.mjs` in a terminal and removed by hand in SQL.

@@ -72,7 +72,7 @@ import { currentMonth, shiftMonth, monthLabel } from '@/lib/tenants'
 import { FinancialsView } from '@/components/billing/FinancialsView'
 import { TenantsView } from '@/components/billing/TenantsView'
 import {
-  fetchInvoices, searchRows, rowsInBucket, bucketCounts, paginate,
+  fetchInvoices, searchRows, paymentHitLabel, rowsInBucket, bucketCounts, paginate,
   pageCount, summarise, isPastDue, bucketLabel, tabsFor, hasCodAlert, nextAction,
   approveInvoice, rejectInvoice, previewPackageUrl,
   markSent, markPaid, undoSent, undoPaid, closeInvoice, reopenInvoice,
@@ -1063,6 +1063,7 @@ export default function BillingPage() {
             <Row
               row={r}
               searching={searching}
+              hit={searching ? paymentHitLabel(r, query) : null}
               isOwner={isOwner}
               busy={busy === r.workOrderId}
               showAge={showAge}
@@ -1467,12 +1468,15 @@ function SortHd({ col, label, right, searching, sortCol, sortDir, clickSort }: {
 const APPROVAL_ROW_H = 64
 
 function Row({
-  row, searching, isOwner, busy, dragOver, showAge, badge, stage,
+  row, searching, hit, isOwner, busy, dragOver, showAge, badge, stage,
   onAct, onAttach, onMore, onOpen, onAp, onDragOver, onDragLeave, onDrop,
   noteCount, onNotes, onPoRequested,
 }: {
   row: InvoiceRow
   searching: boolean
+  /** While searching: the payment that matched ("Zelle $1,250.00 · memo 8842"),
+      or null when the row matched on something already in view (v1.69.0). */
+  hit?: string | null
   isOwner: boolean
   busy: boolean
   dragOver: boolean
@@ -1565,6 +1569,13 @@ function Row({
       <span className="c-binv">{row.woNumber || row.invoiceNumber || '—'}</span>
       <span className="c-bwho">
         <b>{row.client}</b>
+        {/* WHY THIS ROW (v1.69.0): the search matched a payment's memo, last
+            four or amount, none of which the row shows. Straight after the
+            client, because this cell cuts off at its right edge. An <em>, not
+            a <span>: spans in here are dimmed to half. */}
+        {hit ? (
+          <em title={hit} style={{ fontStyle: 'normal', marginLeft: 7, padding: '1px 8px', borderRadius: 99, background: 'var(--c-wash2)', fontSize: 11, fontWeight: 700, verticalAlign: 'middle' }}>{hit}</em>
+        ) : null}
         {/* AP CHIP — the label's submission procedure. Beside the CLIENT, never
             in the action column: that column is "only ever the next real act"
             (header ruling) and opening a reference is navigation, not an act.

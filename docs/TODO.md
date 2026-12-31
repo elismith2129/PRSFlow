@@ -5,10 +5,17 @@ says what's still owed. Add when something is parked, strike when it ships
 (move it to the CHANGELOG), and date every line so stale items are obvious.
 Newest at the top of each group.*
 
+## Billing search by payment (Dec 30, v1.69.0)
+
+- [ ] **Look at it in a browser.** Not seen by Claude. Search a card's last four, a memo and an amount; the chip after the client name should say which payment matched and should not push the row taller. *(Dec 30)*
+- [ ] **Tell Lori** it is in, and that it only finds what was typed in the Memo and Last 4 boxes. *(Dec 30)*
+- [ ] **Billing SOP:** the search section does not mention payments. Next SOP pass. *(Dec 30)*
+- [ ] **Not built:** finding a billing (label) invoice by cheque or ACH number. Mark paid records no payment line, so there is nothing to search. Say if wanted. *(Dec 30)*
+
 ## Staff logins in the app (Dec 30, v1.68.0)
 
-- [ ] **Run the staff SQL** (`20261230130000_staff_access.sql`) before the push. Read-back 1 / 2 / 0. *(Dec 30)*
-- [ ] **Elise:** if the Dec 30 SQL box was not run, remove her from Hiring › Staff instead. Either way she should end up under Former. *(Dec 30)*
+- [x] ~~Run the staff SQL~~ Run and pushed Dec 30 (the Staff tab loaded and worked).
+- [x] ~~Elise~~ Eli removed her from Hiring › Staff on Dec 30: 'i actually removed her in the app'. First live use of Remove access.
 - [ ] **Look at it in a browser.** Not seen by Claude, and built without a mock. The Dec 30 Staff test batch. First: add a test person, sign in with the PIN on a phone, freeze, try the PIN, unfreeze, remove. *(Dec 30)*
 - [ ] **Eli to rule:** can Fernando remove access and deal PINs, or owners only (today: owners only). *(Dec 30)*
 - [ ] **Eli to rule:** close the one-hour gap. A person removed while signed in keeps a working token for up to an hour (their page closes on its next load). Tightening `get_my_role()` ends it at once; needs the live definition read first. *(Dec 30)*

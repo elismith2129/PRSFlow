@@ -55,6 +55,40 @@ export type TestBatch = {
 
 export const TEST_BATCHES: TestBatch[] = [
   {
+    id: 'dec-30-2026-billing-payment-search',
+    title: 'Billing search by payment',
+    version: 'v1.69.0',
+    date: 'Dec 30, 2026',
+    intro: "Lori or Eli checks these on the billing hub. Pick a work order you know has a card payment with a memo typed in.",
+    items: [
+      {
+        id: 'v1690-last4', area: 'Billing',
+        what: 'Searching a card last four finds the work order',
+        how: "Open a work order with a card payment and note the Last 4. Go to Billing and type those four digits in the search. That work order is in the results, with a small label after the client name showing the payment.",
+      },
+      {
+        id: 'v1690-memo', area: 'Billing',
+        what: 'Searching a payment memo finds the work order',
+        how: "Note a memo typed on a payment, such as a Zelle number. Type part of it in the billing search. The work order shows, and the label after the client name includes the memo.",
+      },
+      {
+        id: 'v1690-amount', area: 'Billing',
+        what: 'Searching an amount finds the payment, with or without the comma',
+        how: "Note a payment amount, such as $1,250.00. Search 1250, then 1,250, then $1,250.00. The work order shows each time.",
+      },
+      {
+        id: 'v1690-row', area: 'Billing',
+        what: 'The label does not change the row',
+        how: "Look at the results. Every row is the same height as before. The label sits on the same line as the client name.",
+      },
+      {
+        id: 'v1690-old', area: 'Billing',
+        what: 'Old searches still work',
+        how: "Search a client name, then a WO number, then a PO number. Each finds what it found before, with no payment label unless a payment also matched.",
+      },
+    ],
+  },
+  {
     id: 'dec-30-2026-staff-logins',
     title: 'Staff logins: add, freeze, remove',
     version: 'v1.68.0',

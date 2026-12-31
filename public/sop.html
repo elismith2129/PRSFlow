@@ -680,6 +680,19 @@ const PETTY_STEPS=[
 // to whoever built it, it doesn't belong here.
 const VERSIONS=[
   {
+    ver:'v1.69.0', date:'Dec 30, 2026',
+    headline:'Billing search finds a payment by its memo, card digits or amount.',
+    desc:'Type a Zelle number, the last four of a card, or a dollar amount into the billing search.',
+    changes:[
+      'The billing search now looks inside the payments on each work order: the memo, the card last four, and the amount.',
+      'Type an amount with or without the comma or cents. 1250 and $1,250.00 find the same payment.',
+      'A row found by a payment shows which one, next to the client name.',
+      'It finds what was typed in the Memo and Last 4 boxes on the payment line, so fill those in.',
+    ],
+    affects:'Billing, managers and owners.',
+    dev:[],
+  },
+  {
     ver:'v1.68.0', date:'Dec 30, 2026',
     headline:'Add and remove staff logins from the app.',
     desc:'Hiring has a Staff tab with everyone who has a login.',

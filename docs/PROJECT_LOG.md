@@ -381,6 +381,18 @@ See the "Security hardening" Decisions Log subsection for what shipped. Original
 
 ## 4. Session Notes
 
+### December 30, 2026 — Billing search reads the payments (v1.69.0)
+
+Same sitting as the Staff tab. Eli brought a dev note from Lori: "it could be helpful to search by Zelle number/card memo digits all from the payment memos or money amounts on app like in QB."
+
+**Claude got the first read wrong.** It read the shared `PaymentRow` type, saw no memo, and told Eli a new field and SQL were needed. Eli: "we have ref memo box tho right?" The work order screen has had Memo and Last 4 on every payment line all along; the shared type had simply never been updated. Eli's account beat the code read, as the standing rule says it should. The type is fixed now.
+
+**So the build is small:** the billing hub search also matches a payment's memo, last four or amount, and the invoice total. A row that matched on a payment says which, in a chip after the client name. Eli: "yup."
+
+**Claude's calls, not ruled:** whole-dollar matching when no cents are typed; the invoice total is searchable too; the chip sits right after the client because that cell cuts off at its right edge; no mock (one chip on an existing row).
+
+**Not run.** Typecheck and selftest only.
+
 ### December 30, 2026 — Staff logins move into the app (v1.68.0)
 
 Elise Burcham left. Eli: "need to remove Elise from the app shes left the company. id like to be able to do this in the app. a list of active employees and the ability to remove access, terminate access etc. maybe there are some analytics we could have here?"

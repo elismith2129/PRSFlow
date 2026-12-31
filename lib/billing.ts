@@ -215,6 +215,9 @@ export const COD_LIGHTS: Array<{ label: string; at: Step }> = [
   { label: 'Reviewed', at: 1 }, { label: 'Invoiced', at: 2 }, { label: 'Approved', at: 3 },
 ]
 
+/** One payment line as search sees it. `amount` is what was taken, card fee included. */
+export type PaymentHit = { type: string | null; amount: number; memo: string | null; lastFour: string | null }
+
 export type InvoiceRow = {
   workOrderId: string
   bookingId: string | null
@@ -268,6 +271,12 @@ export type InvoiceRow = {
    * month".
    */
   paidAt: string | null
+  /**
+   * The payments typed on the work order (v1.69.0), for SEARCH only: the hub
+   * search matches a memo, a card's last four or an amount, and the row says
+   * which payment hit. Totals never read this; they come from computeWoTotals.
+   */
+  payments: PaymentHit[]
   poNumber: string | null
   /** PO REQUESTED (Lori, 2026-11-12): a manual mark on an Awaiting PO row —
    *  "I sent this out to the label to get the PO" — who and when. No rule
@@ -738,7 +747,7 @@ export async function fetchInvoices(): Promise<InvoiceRow[]> {
     // surcharge on the work order and the balance under-reported: WO-1121 read
     // $136.80 here against $180.00 on the work order — exactly the $43.20 fee.
     // An under-stated balance is money quietly dropped from AR.
-    inBatches(ids, part => supabase.from('payment_rows').select('work_order_id, amount, fee_amount').in('work_order_id', part)),
+    inBatches(ids, part => supabase.from('payment_rows').select('work_order_id, amount, fee_amount, payment_type, memo, last_four').in('work_order_id', part)),
     // Food joins the total (2026-09-28) — without this the hub bills short.
     inBatches(ids, part => supabase.from('wo_expenses').select('work_order_id, amount').in('work_order_id', part)),
   ])
@@ -956,6 +965,12 @@ export async function fetchInvoices(): Promise<InvoiceRow[]> {
       balance: totals.balance,
       total: totals.grand,
       paid: totals.paid,
+      payments: (payBy.get(w.id) ?? []).map((p: any) => ({
+        type: p.payment_type ?? null,
+        amount: Number(p.amount) || 0,
+        memo: (p.memo ?? '').trim() || null,
+        lastFour: (p.last_four ?? '').trim() || null,
+      })),
       // A PAID INVOICE STOPS AGING (2026-10-08). Age is "days since sent",
       // and it kept counting after Mark paid — a row paid in 12 days read
       // 40d a month later. Once paid, Age is frozen at how long it took.
@@ -1084,12 +1099,65 @@ export function activeRows(rows: InvoiceRow[]): InvoiceRow[] {
 export function searchRows(rows: InvoiceRow[], query: string): InvoiceRow[] {
   const q = query.trim().toLowerCase()
   if (!q) return rows
+  const amt = amountQuery(q)
   return rows.filter(r =>
     [
       r.client, r.artist ?? '', r.invoiceNumber ?? '', r.woNumber ?? '',
       r.sessionDate ?? '', bucketLabel(r.bucket), r.poNumber ?? '',
-    ].join(' ').toLowerCase().includes(q),
+    ].join(' ').toLowerCase().includes(q)
+    || !!paymentHit(r, query)
+    // The invoice's own total, so "1250" finds the $1,250 invoice as well as
+    // the $1,250 payment. No label for this one: the Amount column shows it.
+    || (amt !== null && amountIs(r.total, amt)),
   )
+}
+
+// ── Search by payment (v1.69.0) ─────────────────────────────────────────────
+// Lori's note, Dec 30: "it could be helpful to search by Zelle number/card
+// memo digits all from the payment memos or money amounts on app like in QB."
+// The memo and last-four boxes were already on every payment line; the hub
+// search just never read them.
+//
+// A typed AMOUNT: "$1,250", "1250" and "1250.00" are the same search. With no
+// cents typed it matches the whole dollars (1250 finds 1250.00 and 1250.50),
+// because the person is usually reading a bank line and typing the dollars;
+// with cents typed it must match to the cent.
+
+type AmountQuery = { dollars: number; cents: number | null }
+
+function amountQuery(q: string): AmountQuery | null {
+  const t = q.replace(/[$,\s]/g, '')
+  const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(t)
+  if (!m) return null
+  return { dollars: Number(m[1]), cents: m[2] === undefined ? null : Number(m[2].padEnd(2, '0')) }
+}
+
+function amountIs(value: number, a: AmountQuery): boolean {
+  if (!(value > 0)) return false
+  const c = Math.round(value * 100)
+  return a.cents === null ? Math.floor(c / 100) === a.dollars : c === a.dollars * 100 + a.cents
+}
+
+/** The first payment on this row that the search text matches, or null. */
+export function paymentHit(row: InvoiceRow, query: string): PaymentHit | null {
+  const q = query.trim().toLowerCase()
+  if (!q) return null
+  const amt = amountQuery(q)
+  for (const p of row.payments) {
+    if (p.memo && p.memo.toLowerCase().includes(q)) return p
+    if (p.lastFour && p.lastFour.toLowerCase().includes(q)) return p
+    if (amt !== null && amountIs(p.amount, amt)) return p
+  }
+  return null
+}
+
+/** "Zelle $1,250.00 · memo 8842 · card 4417" — why a searched row is on the list. */
+export function paymentHitLabel(row: InvoiceRow, query: string): string | null {
+  const p = paymentHit(row, query)
+  if (!p) return null
+  const money = `$${p.amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const memo = p.memo ? (p.memo.length > 40 ? `${p.memo.slice(0, 40)}…` : p.memo) : null
+  return [`${p.type || 'Payment'} ${money}`, memo ? `memo ${memo}` : null, p.lastFour ? `card ${p.lastFour}` : null].filter(Boolean).join(' · ')
 }
 
 /**
